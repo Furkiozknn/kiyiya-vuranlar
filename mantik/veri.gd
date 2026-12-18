@@ -1,0 +1,121 @@
+class_name Veri
+## Oyunun sabit verisi: eşyalar, tarifler, nesne türleri, zaman ve ihtiyaç ayarları.
+
+# --- Zaman (gerçek saniye) ---
+const GUNDUZ_SN := 150.0
+const GECE_SN := 60.0
+const GUN_SN := GUNDUZ_SN + GECE_SN
+## Oyun saati 06:00'da başlar; gündüz 06:00-20:00, gece 20:00-06:00.
+
+# --- İhtiyaçlar (100 üzerinden, saniye başına) ---
+const TOK_AZALMA := 100.0 / 380.0
+const SU_AZALMA := 100.0 / 290.0
+const ACLIK_HASAR := 1.2 # tok ya da su sıfırsa saniyede can kaybı
+const SOGUK_HASAR := 0.55 # gece ateşten ve barınaktan uzakta
+const CAN_YENILENME := 0.6 # tok ve su yarıdan fazlaysa
+const ATES_SICAKLIK_R := 190.0
+const BAYGIN_SN := 25.0 # iki kişilikte arkadaşın kaldırma süresi
+const KALDIRMA_SN := 2.0
+
+const OYUNCU_HIZ := 175.0
+const OYUNCU_R := 16.0
+const ERISIM := 62.0 # etkileşim uzaklığı
+
+# --- Eşyalar ---
+const ESYALAR := {
+	"dal": {"ad": "Dal"},
+	"tas": {"ad": "Taş"},
+	"yaprak": {"ad": "Yaprak"},
+	"lif": {"ad": "Lif"},
+	"kutuk": {"ad": "Kütük"},
+	"cakmak": {"ad": "Çakmaktaşı"},
+	"ip": {"ad": "İp"},
+	"bez": {"ad": "Yelken bezi"},
+	"pusula": {"ad": "Pusula"},
+	"erzak": {"ad": "Yol erzağı"},
+	"mesale": {"ad": "Meşale"},
+	"hindistan": {"ad": "Hindistancevizi", "tok": 18.0, "su": 22.0},
+	"meyve": {"ad": "Yabani meyve", "tok": 10.0, "su": 6.0},
+	"yumurta": {"ad": "Kuş yumurtası", "tok": 14.0, "su": 0.0},
+	"yengec": {"ad": "Çiğ yengeç", "tok": 6.0, "su": 0.0, "cig": true},
+	"balik": {"ad": "Çiğ balık", "tok": 8.0, "su": 0.0, "cig": true},
+	"et": {"ad": "Çiğ et", "tok": 8.0, "su": 0.0, "cig": true},
+	"yengec_p": {"ad": "Yengeç kızartması", "tok": 30.0, "su": 0.0},
+	"balik_p": {"ad": "Balık ızgara", "tok": 38.0, "su": 4.0},
+	"et_p": {"ad": "Et kebabı", "tok": 50.0, "su": 0.0},
+}
+
+## Aletler oyuncuda değil takımda tutulur (ortak çanta).
+const ALETLER := {
+	"bicak": "Taş bıçak", "balta": "Balta", "mizrak": "Mızrak", "olta": "Olta", "mesale": "Meşale",
+}
+
+## Tarifler. tur: alet | yapi | esya | pisir | kacis
+## yer: yapı için kurulma koşulu (serbest | ucurum | sal_yeri), pisir için ateş yanında olmak.
+const TARIFLER := [
+	{"id": "bicak", "ad": "Taş bıçak", "tur": "alet", "gerek": {"tas": 2, "dal": 1},
+		"aciklama": "Sarmaşık keser, hindistancevizi açar."},
+	{"id": "ates", "ad": "Kamp ateşi", "tur": "yapi", "yer": "serbest", "gerek": {"dal": 4, "tas": 3},
+		"aciklama": "Gece ısıtır ve pişirir. Halkası korur, ışığı yengeçleri çevresine toplar."},
+	{"id": "balta", "ad": "Balta", "tur": "alet", "gerek": {"dal": 2, "tas": 2, "lif": 2},
+		"aciklama": "Ağaç keser: kütük."},
+	{"id": "ip", "ad": "İp", "tur": "esya", "gerek": {"lif": 2}, "aciklama": "Sal, merdiven ve aletler için."},
+	{"id": "su_kabi", "ad": "Yağmur toplayıcı", "tur": "yapi", "yer": "serbest", "gerek": {"yaprak": 4, "dal": 3},
+		"aciklama": "Yağmurda dolar, her sabah çiy toplar."},
+	{"id": "mizrak", "ad": "Mızrak", "tur": "alet", "gerek": {"dal": 3, "cakmak": 2, "ip": 1},
+		"aciklama": "Domuza karşı. Av eti verir."},
+	{"id": "olta", "ad": "Olta", "tur": "alet", "gerek": {"dal": 2, "ip": 2},
+		"aciklama": "Kıyıda balık tut."},
+	{"id": "mesale", "ad": "Meşale", "tur": "alet", "gerek": {"dal": 1, "lif": 1},
+		"aciklama": "Bir gece ısıtır. Ama ışığı yengeçleri ve domuzları uzaktan çeker."},
+	{"id": "barinak", "ad": "Barınak", "tur": "yapi", "yer": "serbest", "gerek": {"kutuk": 6, "yaprak": 8, "ip": 3},
+		"aciklama": "Gece uyu, yağmurdan korun, bayılınca burada uyan."},
+	{"id": "merdiven", "ad": "İp merdiven", "tur": "yapi", "yer": "ucurum", "gerek": {"ip": 4, "kutuk": 2},
+		"aciklama": "Uçurumun dibinde kur: tepeye çıkış."},
+	{"id": "yengec_p", "ad": "Yengeç kızartması", "tur": "pisir", "gerek": {"yengec": 1}, "aciklama": "Ateş başında."},
+	{"id": "balik_p", "ad": "Balık ızgara", "tur": "pisir", "gerek": {"balik": 1}, "aciklama": "Ateş başında."},
+	{"id": "et_p", "ad": "Et kebabı", "tur": "pisir", "gerek": {"et": 1}, "aciklama": "Ateş başında."},
+	{"id": "erzak", "ad": "Yol erzağı", "tur": "esya", "gerek": {"et_p": 1, "balik_p": 1, "hindistan": 2},
+		"aciklama": "Denizde günlerce yetecek yiyecek. Av eti ve balık ister."},
+	{"id": "sal", "ad": "Sal", "tur": "kacis", "yer": "sal_yeri", "gerek": {"kutuk": 10, "ip": 6, "bez": 2, "pusula": 1, "erzak": 1},
+		"aciklama": "Sal yerinde kur ve adadan kaç."},
+]
+
+## Dünyadaki nesne türleri.
+## r: çarpışma yarıçapı (0: içinden geçilir), sure: toplama süresi (sn),
+## alet: gereken alet, ver: {esya: [en az, en çok]}, yenilen: yeniden büyüme (gün), kalir: toplanınca kalır mı.
+const NESNELER := {
+	"dal": {"r": 0.0, "sure": 0.6, "ver": {"dal": [1, 1]}, "yenilen": 1.0},
+	"tas": {"r": 0.0, "sure": 0.7, "ver": {"tas": [1, 1]}, "yenilen": 1.5},
+	"palmiye": {"r": 18.0, "sure": 1.3, "ver": {"hindistan": [1, 2]}, "yenilen": 1.2, "kalir": true},
+	"cali": {"r": 0.0, "sure": 1.0, "ver": {"yaprak": [2, 2], "lif": [0, 1]}, "yenilen": 1.0},
+	"sarmasik": {"r": 0.0, "sure": 1.3, "alet": "bicak", "ver": {"lif": [3, 3]}, "yenilen": 1.0},
+	"meyve_cali": {"r": 0.0, "sure": 0.7, "ver": {"meyve": [2, 3]}, "yenilen": 1.0, "kalir": true},
+	"agac": {"r": 22.0, "sure": 3.0, "alet": "balta", "ver": {"kutuk": [2, 2], "yaprak": [1, 2]}, "yenilen": 2.0, "kalir": true},
+	"cakmak": {"r": 0.0, "sure": 1.0, "ver": {"cakmak": [1, 1]}, "yenilen": 2.0},
+	"yuva": {"r": 0.0, "sure": 0.8, "ver": {"yumurta": [1, 2]}, "yenilen": 1.5, "kalir": true},
+	"dere": {"r": 0.0, "sure": 1.0, "su": 35.0, "kalir": true, "sinirsiz": true},
+	"sik_sarmasik": {"r": 54.0, "sure": 2.2, "alet": "bicak", "ver": {"lif": [3, 3]}, "kapi": true},
+	"sandik": {"r": 20.0, "sure": 1.5, "kapi": true},
+	"kaya": {"r": 26.0, "dekor": true},
+	"kayalik": {"r": 34.0, "dekor": true},
+}
+
+## Hayvanlar.
+const HAYVANLAR := {
+	"yengec": {"r": 12.0, "can": 1, "hiz": 60.0, "hasar": 6.0, "ver": {"yengec": [1, 1]}, "sure": 0.5},
+	"domuz": {"r": 22.0, "can": 3, "hiz": 70.0, "kosu": 330.0, "hasar": 24.0, "ver": {"et": [2, 3]}},
+}
+
+## Hava. su_carpan: susuzluk hızı, soguk: gece soğuğu çarpanı, ates: ateşin yakıt tüketim çarpanı.
+const HAVALAR := {
+	"gunesli": {"ad": "Güneşli", "su_carpan": 1.0, "soguk": 1.0, "ates": 1.0, "yagmur": 0.0},
+	"sicak": {"ad": "Kavurucu sıcak", "su_carpan": 1.5, "soguk": 0.6, "ates": 1.0, "yagmur": 0.0},
+	"yagmur": {"ad": "Yağmurlu", "su_carpan": 0.8, "soguk": 1.4, "ates": 2.0, "yagmur": 1.0},
+	"firtina": {"ad": "Fırtına", "su_carpan": 0.8, "soguk": 1.9, "ates": 3.0, "yagmur": 1.0},
+}
+## Günlere göre hava (gün 1'den). Fırtına gecesi kıyıya enkaz sandığı vurur.
+const HAVA_SIRASI := ["gunesli", "sicak", "yagmur", "firtina", "gunesli", "sicak", "yagmur", "firtina"]
+
+const ATES_YAKIT_GUN := 1.5 # kamp ateşi bu kadar gün yanar; 2 dal ile tazelenir
+const SU_KABI_KAPASITE := 4
