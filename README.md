@@ -44,7 +44,7 @@ Mantık testleri: `godot --headless --path . -s res://testler/calistir.gd`
 - `gorunum/`: palet, çizim, sahne, gece, arayüz, ses
 - `ana.gd`: girdi, döngü, kayıt
 - `testler/`: mantık testleri ve oyuncu profilleri
-- `DURUM.md`: durum, `DEGERLENDIRME.md`: oyuncu profilleriyle değerlendirme, `REKABET.md`: rakip incelemesi
+- `DURUM.md`: durum
 
 ## Bilinen eksikler
 

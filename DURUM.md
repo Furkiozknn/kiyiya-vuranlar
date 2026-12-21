@@ -58,7 +58,7 @@ Oyun hakkında:
 ## Test ve ölçüm
 
 - **Mantık:** `testler/calistir.gd` 102/0. Ada, sınırlar, toplama, alet, üretim, yer koşulları, ihtiyaçlar, soğuk, hayvanlar, bayılma, kayıt (bozuk kayıt dahil), bot oyunları.
-- **Profiller:** `testler/profiller.gd`, 8 profil + 2b × 3 tohum. 27/27 kaçış, bot çoğunlukla 14-19 dk, en uzun 36 dk. Ayrıntı `DEGERLENDIRME.md`.
+- **Profiller:** `testler/profiller.gd`, 8 profil + 2b × 3 tohum. 27/27 kaçış, bot çoğunlukla 14-19 dk, en uzun 36 dk.
 - **Gerçek girdi:** `godot --path . -- --tikla`, 16/16 (menü tıklama, yürüme, basılı toplama, panel, fare ve klavye üretimi, yeme, duraklat, kayıt-devam, 2. oyuncu).
 - **Kare hızı (960x540, vsync kapalı):**
   - 2 kişi, 2. gün: ort. 64 fps, en kötü %1'lik dilim 36 fps.
