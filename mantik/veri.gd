@@ -17,6 +17,15 @@ const ATES_SICAKLIK_R := 190.0
 const BAYGIN_SN := 25.0 # iki kişilikte arkadaşın kaldırma süresi
 const KALDIRMA_SN := 2.0
 
+## Zorluk: ihtiyaç ve soğuk hızı, hayvan hasarı, bayılınca kaybolan çanta oranı, hayvan sayısı.
+## Rakip incelemesindeki şikâyet iki uçta: "tehlike yok" ve "fazla cezalandırıcı". Oyuncu seçsin.
+const ZORLUKLAR := {
+	"rahat": {"ad": "Rahat", "ihtiyac": 0.7, "soguk": 0.6, "hayvan": 0.6, "kayip": 0.0, "yengec": 7, "domuz": 4},
+	"normal": {"ad": "Normal", "ihtiyac": 1.0, "soguk": 1.0, "hayvan": 1.0, "kayip": 0.5, "yengec": 10, "domuz": 6},
+	"zor": {"ad": "Zor", "ihtiyac": 1.35, "soguk": 1.4, "hayvan": 1.4, "kayip": 0.75, "yengec": 14, "domuz": 8},
+}
+const ZORLUK_SIRA := ["rahat", "normal", "zor"]
+
 const OYUNCU_HIZ := 175.0
 const OYUNCU_R := 16.0
 const ERISIM := 62.0 # etkileşim uzaklığı

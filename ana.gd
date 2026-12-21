@@ -11,6 +11,7 @@ var arayuz: Control
 var ses: Node
 var mod := "menu"
 var oyuncu_sayisi := 1
+var zorluk := "normal" # rahat, normal, zor (ayar dosyasında saklanır)
 var _botlar: Array = [] # menü arka planı ya da otomatik oyun
 var _tuslar: Dictionary = {}
 var _basildi: Dictionary = {}
@@ -69,7 +70,7 @@ func _menuye_don() -> void:
 func yeni_oyun(n: int, tohum: int = -1) -> void:
 	oyuncu_sayisi = n
 	dunya = Dunya.new()
-	dunya.kur(tohum if tohum >= 0 else randi() % 100000, n)
+	dunya.kur(tohum if tohum >= 0 else randi() % 100000, n, zorluk)
 	_oyunu_ac()
 	arayuz.bildir("Gemi battı. Kıyıya vurdun.", Renk.ALTIN)
 	arayuz.bildir("Dal ve taş topla: E basılı tut.", Renk.YAZI)
@@ -105,6 +106,11 @@ func _istek(eylem: String, veri: Variant) -> void:
 			arayuz.mod = "nasil"
 		"geri":
 			arayuz.mod = arayuz.get_meta("onceki", "menu")
+		"zorluk":
+			var sira: Array = Veri.ZORLUK_SIRA
+			zorluk = sira[(sira.find(zorluk) + 1) % sira.size()]
+			arayuz.zorluk = zorluk
+			_ayar_kaydet()
 		"ses":
 			ses.acik = not ses.acik
 			arayuz.ses_acik = ses.acik
@@ -333,7 +339,8 @@ func _olaylari_isle() -> void:
 			"kaldirdi":
 				arayuz.bildir("Ayağa kalktı!", Color("9fe07a"))
 			"uyandi":
-				arayuz.bildir("Kampta uyandın. Çantanın yarısı kayboldu.", Renk.ATES)
+				var kayip_var := not (o["kayip"] as Dictionary).is_empty()
+				arayuz.bildir("Kampta uyandın. " + ("Çantanın bir kısmı kayboldu." if kayip_var else "Çantan yerinde."), Renk.ATES)
 				ses.cal("sabah", 0.8)
 			"uyudu":
 				arayuz.bildir("Barınakta sabaha kadar uyudun.", Renk.SUSUZ)
@@ -419,6 +426,7 @@ func _kayit_yukle() -> bool:
 func _ayar_kaydet() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ayar", "ses", ses.acik)
+	c.set_value("ayar", "zorluk", zorluk)
 	c.save("user://issiz_ayar.cfg")
 
 
@@ -426,7 +434,11 @@ func _ayar_yukle() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://issiz_ayar.cfg") == OK:
 		ses.acik = bool(c.get_value("ayar", "ses", true))
+		zorluk = str(c.get_value("ayar", "zorluk", "normal"))
+		if not Veri.ZORLUKLAR.has(zorluk):
+			zorluk = "normal"
 	arayuz.ses_acik = ses.acik
+	arayuz.zorluk = zorluk
 
 
 # ---------------------------------------------------------------- otomasyon (ekran görüntüsü, ölçüm, gerçek girdi testi)

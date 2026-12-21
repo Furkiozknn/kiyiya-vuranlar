@@ -23,6 +23,7 @@ var _gun_onceki := 1
 var _gece_onceki := false
 var _yagmur_sayac := 0.0
 var _firtina_vurdu: Dictionary = {}
+var zorluk := "normal"
 ## Nesne ızgarası: hücre -> nesne indeksleri (yakın sorgular için).
 const IZ := 128.0
 const IP_X := 1500.0 # iki oyuncu arası en çok yatay uzaklık
@@ -30,7 +31,8 @@ const IP_Y := 780.0
 var _izgara: Dictionary = {}
 
 
-func kur(tohum: int, oyuncu_sayisi: int = 1) -> void:
+func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal") -> void:
+	zorluk = zor if Veri.ZORLUKLAR.has(zor) else "normal"
 	rng.seed = tohum
 	ada.kur(tohum)
 	t = 0.0
@@ -53,6 +55,11 @@ func kur(tohum: int, oyuncu_sayisi: int = 1) -> void:
 		oyuncular.append(_yeni_oyuncu(ada.baslangic + Vector2(i * 40 - (oyuncu_sayisi - 1) * 20, 0)))
 	_gun_onceki = 1
 	_gece_onceki = false
+
+
+## Seçili zorluğun ayarı.
+func zr(k: String) -> float:
+	return float(Veri.ZORLUKLAR[zorluk][k])
 
 
 func _yeni_oyuncu(p: Vector2) -> Dictionary:
@@ -102,9 +109,9 @@ func _dagit() -> void:
 	_nesne_ekle("sandik", ada.tepe_sandik, {"acik": false, "icerik": {"pusula": 1, "bez": 1, "ip": 1}})
 	for i in ada.dere.size():
 		_nesne_ekle("dere", ada.dere[i])
-	for i in 10:
+	for i in int(zr("yengec")):
 		_hayvan_ekle("yengec", _bos_nokta("kumsal", 40.0))
-	for i in 6:
+	for i in int(zr("domuz")):
 		_hayvan_ekle("domuz", _bos_nokta("orman", 60.0))
 
 
@@ -270,15 +277,15 @@ func _oyuncu_adim(i: int, dt: float, g: Dictionary) -> void:
 		return
 	# İhtiyaçlar.
 	var hv := hava_veri()
-	o["tok"] = maxf(0.0, float(o["tok"]) - Veri.TOK_AZALMA * dt)
-	o["su"] = maxf(0.0, float(o["su"]) - Veri.SU_AZALMA * float(hv["su_carpan"]) * dt)
+	o["tok"] = maxf(0.0, float(o["tok"]) - Veri.TOK_AZALMA * zr("ihtiyac") * dt)
+	o["su"] = maxf(0.0, float(o["su"]) - Veri.SU_AZALMA * float(hv["su_carpan"]) * zr("ihtiyac") * dt)
 	var usuyor: bool = gece() and not sicakta(o["p"]) and not o["mesale"]
 	if o["tok"] <= 0.0 or o["su"] <= 0.0:
 		_hasar(i, Veri.ACLIK_HASAR * dt, "aclik")
 	elif o["tok"] > 50.0 and o["su"] > 50.0 and o["can"] < 100.0 and not usuyor:
 		o["can"] = minf(100.0, float(o["can"]) + Veri.CAN_YENILENME * dt)
 	if usuyor:
-		_hasar(i, Veri.SOGUK_HASAR * float(hv["soguk"]) * dt, "soguk")
+		_hasar(i, Veri.SOGUK_HASAR * float(hv["soguk"]) * zr("soguk") * dt, "soguk")
 	# Hareket.
 	var h: Vector2 = g.get("hareket", Vector2.ZERO)
 	if h.length() > 1.0:
@@ -853,7 +860,7 @@ func _yengec(h: Dictionary, v: Dictionary, dt: float, gc: bool, oi: int, d: floa
 			h["p"] = _hareket_et(h["p"], yon * float(v["hiz"]) * 1.5 * dt, 8.0)
 		elif h["vurus_t"] <= 0.0:
 			h["vurus_t"] = 1.3
-			_hasar(oi, float(v["hasar"]), "yengec")
+			_hasar(oi, float(v["hasar"]) * zr("hayvan"), "yengec")
 			olaylar.append({"tur": "kiskac", "p": h["p"], "oyuncu": oi})
 		return
 	if gc:
@@ -895,7 +902,7 @@ func _domuz(h: Dictionary, v: Dictionary, dt: float, gc: bool, oi: int, d: float
 			for i in oyuncular.size():
 				var o: Dictionary = oyuncular[i]
 				if not o["baygin"] and (h["p"] as Vector2).distance_to(o["p"]) < float(v["r"]) + Veri.OYUNCU_R and o["hasar_t"] <= 0.0:
-					_hasar(i, float(v["hasar"]), "domuz")
+					_hasar(i, float(v["hasar"]) * zr("hayvan"), "domuz")
 					o["hasar_t"] = 1.0
 					o["p"] = _hareket_et(o["p"], (h["yon"] as Vector2) * 50.0, Veri.OYUNCU_R)
 					olaylar.append({"tur": "toslama", "p": o["p"], "oyuncu": i})
@@ -989,7 +996,7 @@ func _bayilma_denetle(dt: float) -> void:
 
 
 ## Bayılma cezası: ertesi sabah barınakta (yoksa kumsalda) uyanırsın; çantadaki
-## kaynakların yarısı kaybolur (alet, bez, pusula kalır).
+## kaynakların bir kısmı kaybolur (zorluğa göre: rahatta hiç, normalde yarısı; alet, bez, pusula kalır).
 func _sabaha_uyan() -> void:
 	var kalan := Veri.GUN_SN - gun_ici()
 	t += kalan + 0.01
@@ -1002,7 +1009,7 @@ func _sabaha_uyan() -> void:
 		if e in ["bez", "pusula"]:
 			continue
 		var n := int(canta[e])
-		var k := n / 2
+		var k := int(floor(n * zr("kayip")))
 		if k > 0:
 			canta[e] = n - k
 			kayip[e] = k
@@ -1037,7 +1044,7 @@ func sozluk() -> Dictionary:
 	var os: Array = []
 	for o: Dictionary in oyuncular:
 		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"]})
-	return {"surum": 1, "tohum": ada.tohum, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
+	return {"surum": 1, "tohum": ada.tohum, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
 		"oyuncular": os, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys()}
 
@@ -1055,7 +1062,7 @@ func yukle(v: Variant) -> bool:
 	if os.is_empty() or os.size() > 2:
 		return false
 	var yeni := Dunya.new()
-	yeni.kur(int(v["tohum"]), os.size())
+	yeni.kur(int(v["tohum"]), os.size(), str(v.get("zorluk", "normal")))
 	var ns: Array = v["nesneler"]
 	# Fırtına sandıkları kayıtta ek nesne olarak gelir; sabit nesneler sayıca eşleşmeli.
 	if ns.size() < yeni.nesneler.size():
@@ -1125,6 +1132,7 @@ func yukle(v: Variant) -> bool:
 	yeni._gun_onceki = yeni.gun()
 	yeni._gece_onceki = yeni.gece()
 	# Durumu bu nesneye aktar.
+	zorluk = yeni.zorluk
 	ada = yeni.ada
 	rng = yeni.rng
 	t = yeni.t

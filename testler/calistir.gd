@@ -21,6 +21,7 @@ func _init() -> void:
 	_hayvanlar()
 	_bayilma()
 	_kayit()
+	_zorluk()
 	_bot_oyunu()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
 	quit(1 if kalan > 0 else 0)
@@ -324,6 +325,41 @@ func _kayit() -> void:
 	for bozuk: Variant in [null, 5, "x", {}, {"surum": 1}, {"surum": 2, "tohum": 1}, {"surum": 1, "tohum": 1, "t": 0, "canta": [], "aletler": [], "nesneler": [], "hayvanlar": [], "yapilar": [], "oyuncular": []}]:
 		var z := Dunya.new()
 		dogru(not z.yukle(bozuk), "bozuk kayıt reddedildi: %s" % str(bozuk).left(40))
+
+
+func _zorluk() -> void:
+	# Hayvan sayısı ve ihtiyaç hızı zorluğa göre değişir.
+	var say := func(d: Dunya, tur: String) -> int:
+		return d.hayvanlar.filter(func(h: Dictionary) -> bool: return h["tur"] == tur).size()
+	var r := Dunya.new()
+	r.kur(5, 1, "rahat")
+	var n := _yeni()
+	var z := Dunya.new()
+	z.kur(5, 1, "zor")
+	dogru(say.call(r, "yengec") < say.call(n, "yengec") and say.call(n, "yengec") < say.call(z, "yengec"), "yengeç sayısı zorlukla artar")
+	dogru(say.call(r, "domuz") < say.call(z, "domuz"), "domuz sayısı zorlukla artar")
+	var acik := func(d: Dunya) -> float:
+		var o: Dictionary = d.oyuncular[0]
+		o["tok"] = 80.0
+		d.adim(1.0, [{}])
+		return 80.0 - float(o["tok"])
+	dogru(acik.call(r) < acik.call(n) and acik.call(n) < acik.call(z), "açlık hızı zorlukla artar")
+	# Rahatta bayılınca çanta kaybolmaz, zorda daha çok kaybolur.
+	for zr: Array in [["rahat", 9], ["zor", 3]]:
+		var d := Dunya.new()
+		d.kur(5, 1, zr[0])
+		d.canta = {"dal": 9}
+		d.oyuncular[0]["can"] = 1.0
+		d.oyuncular[0]["tok"] = 0.0
+		for i in 40:
+			d.adim(0.1, [{}])
+		dogru(int(d.canta.get("dal", 0)) == int(zr[1]), "%s: bayılınca %d dal kaldı (%d)" % [zr[0], zr[1], int(d.canta.get("dal", 0))])
+	# Zorluk kayıtta korunur; bilinmeyen zorluk normal olur.
+	var y := Dunya.new()
+	dogru(y.yukle(JSON.parse_string(JSON.stringify(z.sozluk()))) and y.zorluk == "zor", "zorluk kayıtta korundu")
+	var b := Dunya.new()
+	b.kur(5, 1, "abc")
+	dogru(b.zorluk == "normal", "bilinmeyen zorluk normal sayıldı")
 
 
 func _bot_oyunu() -> void:

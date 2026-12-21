@@ -27,7 +27,8 @@ Solo or two players on one screen. Made with Godot 4.7.
 - Üç bölge (kumsal, orman, tepe), 15 tarif, gece-gündüz, hava ve fırtına
 - Gece soğuğu, gece saldıran yengeçler, önce uyarıp sonra hücum eden yaban domuzları
 - "Sıradaki" kartı her an ne yapılacağını ve eksik malzemeyi gösterir
-- Bayılınca oyun bitmez: ertesi sabah uyanırsın, çantanın yarısı gider
+- Bayılınca oyun bitmez: ertesi sabah uyanırsın, çantanın bir kısmı gider (Rahat'ta hiç, Normal'de yarısı, Zor'da dörtte üçü)
+- Üç zorluk: Rahat, Normal, Zor. Açlık, su, soğuk, hayvan hasarı ve hayvan sayısı buna göre değişir
 - İki kişi aynı ekranda: ortak çanta, paylaşılan kamera, bayılan arkadaşı kaldırma
 - İlerleme tarayıcıda saklanır; bütün görseller ve sesler kodla üretilir
 
@@ -52,6 +53,7 @@ Prototip. Tek ada ve tek kaçış yolu var, müzik yok, çevrimiçi oyun yok. Ge
 ## Sürüm
 
 - `v0.1.0`: ilk oynanabilir prototip.
+- `v0.2.0`: Rahat / Normal / Zor zorluk seçimi (açlık, soğuk, hayvanlar ve bayılma kaybı buna göre değişir).
 
 ## Lisans
 

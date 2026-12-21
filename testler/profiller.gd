@@ -17,7 +17,15 @@ const YENI := ["uretti", "yeni_bolge", "kapi_acildi", "sandik", "enkaz", "kiyi_s
 
 
 func _init() -> void:
+	# ZORLUK=rahat|zor ile başka zorlukta; PROFIL=acemi,hırslı ile süzgeç.
+	var zorluk := OS.get_environment("ZORLUK")
+	if zorluk == "":
+		zorluk = "normal"
+	var suzgec := OS.get_environment("PROFIL").split(",", false)
+	print("Zorluk: ", zorluk)
 	for pr: Array in PROFILLER:
+		if not suzgec.is_empty() and not (pr[0] in suzgec):
+			continue
 		var satir: Array = []
 		for tohum in [11, 12, 13]:
 			var botlar: Array = []
@@ -25,7 +33,7 @@ func _init() -> void:
 				var ba: Array = pr[1][k]
 				botlar.append(Bot.new(ba[0], ba[1], tohum * 7 + k, k))
 			var d := Dunya.new()
-			d.kur(tohum, botlar.size())
+			d.kur(tohum, botlar.size(), zorluk)
 			var son_yeni := 0.0
 			var en_bosluk := 0.0
 			var hasar := 0.0

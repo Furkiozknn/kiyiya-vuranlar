@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.1 ilk oynanabilir (18.12.2026)  
+**Sürüm:** 0.2 (19.12.2026: zorluk seçimi; 0.1 yayında)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -21,7 +21,18 @@ Oyun hakkında:
 - **Hava:** güneşli, sıcak, yağmur, fırtına.
 - **Tehlikeler:** gece soğuğu, gece saldıran yengeçler, önce uyarıp sonra hücum eden yaban domuzları.
 - **Işık hem korur hem çeker:** ateşin sıcak halkası korur ama ışığı yengeçleri halkanın dışına toplar. Meşale ısıtır ama ışığı hayvanları uzaktan çeker (yengeç 400, domuz 400 px).
-- **Bayılma:** ertesi sabah uyanırsın, çantanın yarısı gider.
+- **Bayılma:** ertesi sabah uyanırsın, çantanın yarısı gider (Normal).
+- **Zorluk (0.2):** menüde Rahat / Normal / Zor; ayar dosyasında ve oyun kaydında saklanır.
+
+  | | Rahat | Normal | Zor |
+  |---|---|---|---|
+  | Açlık ve susuzluk hızı | ×0,7 | ×1 | ×1,35 |
+  | Gece soğuğu | ×0,6 | ×1 | ×1,4 |
+  | Hayvan hasarı | ×0,6 | ×1 | ×1,4 |
+  | Yengeç / domuz | 7 / 4 | 10 / 6 | 14 / 8 |
+  | Bayılınca kaybolan çanta | hiç | yarısı | dörtte üçü |
+
+  Neden: rakip yorumlarındaki zorluk şikâyeti iki uçta ("tehlike yok" ve "fazla cezalandırıcı"); tek ayar ikisine birden cevap veremiyordu.
 - **Hedef süre:** 20-30 dakika.
 - **İki kişi:** aynı ekranda, ortak çanta, paylaşılan ve uzaklaşan kamera. Bayılan arkadaş kaldırılabilir.
 

@@ -2,6 +2,44 @@
 
 **Genel puan: 6/10.** Çekirdek döngü, tehlike ve sonu olan kısa sezon çalışıyor. İki kişilik aynı ekran var. Eksikleri: içerik az (tek ada, tek kaçış yolu), insan oyuncuyla oynatılmadı, çevrimiçi yok.
 
+## 0.2: zorluk seçimi (19.12.2026)
+
+**Neden bu eksik:** REKABET.md'deki 4 şikâyetten üçünün karşılığı vardı:
+- Angarya için tek çanta.
+- Bitiş için sal.
+- Öğretim için "Sıradaki" kartı.
+
+Zorluk şikâyetinin karşılığı yoktu. Bu şikâyet iki uçta: "tehlike yok" ve "fazla cezalandırıcı". Tek bir ayar ikisine birden cevap veremiyordu.
+
+**Ne eklendi:**
+- Menüde Rahat / Normal / Zor seçimi; ayar dosyasında ve oyun kaydında saklanıyor.
+- Normal, 0.1 ile aynı.
+- Kademeler değiştirir: açlık/su hızı, soğuk, hayvan hasarı, yengeç/domuz sayısı ve bayılınca kaybolan çanta payı (hiç / yarı / dörtte üç). Ayrıntılı tablo DURUM.md'de.
+
+**Ölçüm** (bot, 3 tohum):
+
+| Zorluk | Profil | Bayılma | Hasar | Süre |
+|---|---|---|---|---|
+| Rahat | sıradan | 0-1 | 8-100 | 14-22 dk |
+| Rahat | acemi | 0 | 0-86 | 15 dk |
+| Rahat | 2b iki kişi | 0 | 43-145 | 14 dk |
+| Zor | sıradan | 2-5 | 243-485 | 15-28 dk |
+| Zor | acemi | 3-7 | 335-638 | 28-29 dk (9 gün) |
+| Zor | hırslı | 0-1 | 260-360 | 14-16 dk |
+| Zor | 2b iki kişi | 1-10 | 268-872 | 14-16 dk |
+
+- Bütün koşular kaçışla bitti; bayılma oyunu bitirmiyor, tasarım gereği.
+- Zorda acemi bot kaçabiliyor ama süre ikiye katlanıyor.
+- Rahatta tehlike var ama bayılma neredeyse yok.
+
+**Testler:**
+- Mantık 109/109. 7 yeni zorluk denetimi var: hayvan sayısı, açlık hızı, bayılma kaybı, kayıtta saklanma, bilinmeyen değer.
+- Tıklama 16/16.
+- Menü 960x540 ve 640x360'ta sığıyor.
+
+**Puan:** 6,5/10 (0.1'de 6).
+
+
 ## Nasıl ölçüldü
 
 - **Mantık testleri:** `testler/calistir.gd`, 102 doğrulama, 0 kalan.
@@ -65,7 +103,7 @@ Tablo "ateş ışığı hem korur hem çeker" kuralından sonraki ölçümdür (
 
 **Geride olduklarımız:**
 
-- **İçerik derinliği:** tek ada, 16 tarif, tek kaçış.
+- **İçerik derinliği:** tek ada, 15 tarif, tek kaçış.
 - **Çeşitlilik:** hayvan çeşidi az; inşa yeri seçilemiyor.
 - **Yeniden oynanabilirlik:** ada tohumla değişiyor ama yapı aynı.
 - **Müzik:** yok; yalnız efektler ve dalga sesi var.
@@ -73,6 +111,6 @@ Tablo "ateş ışığı hem korur hem çeker" kuralından sonraki ölçümdür (
 ## Kendi oynayış notları (ekran görüntüleri ve gerçek girdi testinden)
 
 - **Başlangıç:** ilk ekran güneşli kumsal, hedef kartı ve "E basılı: Dal topla" ipucu görünüyor. Oyunun ilk şafağı kaldırıldı; artık karanlık açılmıyor.
-- **Üretim paneli:** 16 tarifin hepsi tek ekranda. Malzeme sayısı yeşil/kırmızı, önerilen tarif yıldızla işaretli, engel nedeni ("Pişirmek için yanan ateşin yanında ol") yazılı.
+- **Üretim paneli:** 15 tarifin hepsi tek ekranda. Malzeme sayısı yeşil/kırmızı, önerilen tarif yıldızla işaretli, engel nedeni ("Pişirmek için yanan ateşin yanında ol") yazılı.
 - **Gece:** ateş ve meşale ışık delikleri açıyor, sabaha kalan süre sayılıyor, gece yaklaşınca uyarı yanıp sönüyor.
 - **Okunurluk:** 960x540'ta (0,75 ölçek) en küçük yazı 13-14 px'e düşüyor. Okunuyor ama sınırda.

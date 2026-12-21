@@ -8,6 +8,7 @@ var mod := "menu" # menu, nasil, oyun, duraklat, son
 var dunya: Dunya
 var kayit_var := false
 var ses_acik := true
+var zorluk := "normal"
 var web := false
 var panel_oyuncu := -1
 var secili := 0
@@ -161,7 +162,7 @@ func _baslik(merkez: Vector2, boy: int) -> void:
 func _menu(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.12))
 	var x := e.x * 0.5
-	_panel(Rect2(x - 230, 236, 460, 270 + (66 if kayit_var else 0) - (0 if not web else 56)), Color(0.165, 0.13, 0.21, 0.55))
+	_panel(Rect2(x - 230, 236, 460, 326 + (66 if kayit_var else 0) - (0 if not web else 56)), Color(0.165, 0.13, 0.21, 0.55))
 	_baslik(Vector2(x, 150), 72)
 	_yazi(Vector2(x - 400, 196), "Gemi battı. Ada seni bekliyor. Sal kur, kaç.", 22, Renk.KAGIT, 800, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	var y := 250.0
@@ -176,6 +177,8 @@ func _menu(e: Vector2) -> void:
 	_dugme(Rect2(x - w * 0.5, y, w * 0.48, 48), "Nasıl oynanır", "nasil", null, 20)
 	_dugme(Rect2(x + w * 0.02, y, w * 0.48, 48), "Ses: " + ("açık" if ses_acik else "kapalı"), "ses", null, 20)
 	y += 60
+	_dugme(Rect2(x - w * 0.5, y, w, 46), "Zorluk: " + str(Veri.ZORLUKLAR[zorluk]["ad"]), "zorluk", null, 20)
+	y += 56
 	if not web:
 		_dugme(Rect2(x - w * 0.25, y, w * 0.5, 44), "Çıkış", "cikis", null, 20)
 	_yazi(Vector2(16, e.y - 16), "1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", 16, Renk.KAGIT, -1, HORIZONTAL_ALIGNMENT_LEFT, 5)
