@@ -22,7 +22,10 @@ func _init() -> void:
 	_bayilma()
 	_kayit()
 	_zorluk()
-	_bot_oyunu()
+	_yer_secimi()
+	_isaret()
+	if OS.get_environment("HIZLI") != "1": # HIZLI=1: bot oyunları atlanır
+		_bot_oyunu()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
 	quit(1 if kalan > 0 else 0)
 
@@ -362,11 +365,99 @@ func _zorluk() -> void:
 	dogru(b.zorluk == "normal", "bilinmeyen zorluk normal sayıldı")
 
 
+func _yer_secimi() -> void:
+	var d := _yeni()
+	d.nesneler = d.nesneler.filter(func(n: Dictionary) -> bool: return (n["p"] as Vector2).distance_to(d.ada.baslangic) > 400.0)
+	d._izgara = {}
+	d.canta = {"dal": 20, "tas": 20}
+	var p: Vector2 = d.oyuncular[0]["p"]
+	dogru(d.uret(0, "ates", p + Vector2(400, 0)) != "" and d.yapilar.is_empty(), "uzağa yapı kurulmaz")
+	dogru(d.uret(0, "ates", p + Vector2(10, 0)) != "", "oyuncunun üstüne yapı kurulmaz")
+	dogru(int(d.canta["dal"]) == 20, "kurulmayan yapı malzeme yemez")
+	d.adim(0.05, [{"uret": "ates", "yer": p + Vector2(-90, -40)}])
+	dogru(d.yapilar.size() == 1 and (d.yapilar[0]["p"] as Vector2).distance_to(p + Vector2(-90, -40)) < 0.1, "yapı seçilen yere kuruldu")
+	dogru(d.uret(0, "ates", p + Vector2(-90, -20)) != "", "yapı üstüne yapı kurulmaz")
+	dogru(d.uretim_engeli(0, "ates", Dunya.YERSIZ, false) == "", "panel yer denetlemeden hazır der")
+	dogru(d.uret(0, "ates") == "", "yer verilmezse öne kurulur")
+
+
+func _isaret() -> void:
+	for tohum in 12:
+		var a := _yeni(tohum)
+		dogru(a.ada.bolge(a.zirve) == "tepe" and a.ada.karada(a.zirve, 60.0) and a.zirve.distance_to(a.ada.tepe_sandik) > 60.0, "zirve uygun (%d)" % tohum)
+		dogru(not a.ada.karada(a.gemi_konum()), "gemi denizde (%d)" % tohum)
+	var kur := func(gun: int, zor: String) -> Dunya:
+		var d := Dunya.new()
+		d.kur(5, 1, zor)
+		d.orman_acik = true
+		d.ucurum_acik = true
+		d.t = (gun - 1) * Veri.GUN_SN + Veri.GUNDUZ_SN - 1.0
+		d._gun_onceki = gun
+		d.oyuncular[0]["p"] = d.zirve + Vector2(0, 52)
+		d.oyuncular[0]["yon"] = Vector2.UP
+		d.canta = {"kutuk": 30, "tas": 6, "ip": 3}
+		return d
+	var d1: Dunya = kur.call(5, "normal")
+	dogru(d1.gemi_gunu() and not (kur.call(4, "normal") as Dunya).gemi_gunu() and not (kur.call(1, "normal") as Dunya).gemi_gunu(), "gemi 5. gün geçer, 1. ve 4. gün geçmez")
+	d1.oyuncular[0]["p"] = d1.ada.baslangic
+	dogru(d1.uretim_engeli(0, "isaret") != "", "işaret ateşi yalnız tepede kurulur")
+	d1.oyuncular[0]["p"] = d1.zirve + Vector2(0, 52)
+	dogru(d1.uret(0, "isaret") == "" and float(d1.isaret()["yakit"]) == 0.0, "işaret ateşi sönük kuruldu")
+	dogru(d1.uretim_engeli(0, "isaret") != "", "ikinci işaret ateşi kurulmaz")
+	d1.adim(0.1, [{"etkiles": true}])
+	dogru(d1.hedef_bul(0)[0] != "yapi", "gemi yokken yakılmaz")
+	var gordu := {"gemi": 0, "isaret_devrildi": 0}
+	var j := {}
+	while d1.gece() == false or d1.gun_ici() < Veri.GUN_SN - 0.3:
+		# Oyuncu yalnız ateşi besler; hayvana dokunmaz (mızrak yok).
+		d1.oyuncular[0]["can"] = 100.0
+		d1.oyuncular[0]["p"] = d1.zirve + Vector2(0, 52)
+		d1.adim(0.1, [{"etkiles": true, "hareket": Vector2(0, -0.03)}])
+		for o: Dictionary in d1.olaylar:
+			if gordu.has(o["tur"]):
+				gordu[o["tur"]] += 1
+		if d1.gemi_gordu > 0.4 and j.is_empty():
+			j = JSON.parse_string(JSON.stringify(d1.sozluk()))
+		if d1.bitti:
+			break
+	dogru(gordu["gemi"] == 1, "gemi olayı bir kez geldi")
+	dogru(d1.bitti and d1.kacis_yolu == "isaret", "beslenen ateş kurtardı (%.2f)" % d1.gemi_gordu)
+	dogru(gordu["isaret_devrildi"] > 0, "domuzlar ateşe çarptı (%d)" % gordu["isaret_devrildi"])
+	var y := Dunya.new()
+	dogru(y.yukle(j) and not y.isaret().is_empty() and y.gemi_gordu > 0.35 and y.zirve == d1.zirve, "işaret ateşi ve gemi kayıttan döndü")
+	dogru(y.hayvanlar.all(func(h: Dictionary) -> bool: return not h.get("isik", false)), "ışık domuzları kayda girmez")
+	# Yakılıp bırakılan ateş yetmez; sabah gemi gider, domuzlar silinir.
+	var d2: Dunya = kur.call(5, "normal")
+	d2.uret(0, "isaret")
+	d2.t += 1.5
+	d2.isaret()["yakit"] = 8.0
+	d2.oyuncular[0]["p"] = d2.ada.baslangic
+	var gitti := false
+	while d2.gun() == 5:
+		d2.oyuncular[0]["can"] = 100.0
+		d2.adim(0.1, [{}])
+		for o: Dictionary in d2.olaylar:
+			gitti = gitti or o["tur"] == "gemi_gitti"
+	dogru(not d2.bitti and d2.gemi_gordu == 0.0, "bırakılan ateş kurtarmaz")
+	d2.adim(0.1, [{}])
+	dogru(d2.hayvanlar.size() == int(Veri.ZORLUKLAR["normal"]["yengec"]) + int(Veri.ZORLUKLAR["normal"]["domuz"]), "sabah ışık domuzları gitti")
+	# 0.2 kaydı: yeni alanlar olmadan da yüklenir.
+	var eski := _yeni(9).sozluk()
+	eski.erase("gemi")
+	dogru(Dunya.new().yukle(JSON.parse_string(JSON.stringify(eski))), "eski kayıt yüklenir")
+
+
 func _bot_oyunu() -> void:
 	for tohum in [1, 2]:
 		var r := Sim.oyna(tohum, [Bot.new(0.85, 0.9, tohum)], 2700.0)
 		printerr("bot tek kişi tohum %d: bitti=%s süre=%.0f sn gün=%d olay=%s" % [tohum, r["bitti"], r["sure"], r["gun"], str(r["ilk"])])
 		dogru(r["bitti"], "bot tek başına kaçtı (tohum %d)" % tohum)
+	for tohum in [1, 2]:
+		var b := Bot.new(0.85, 0.9, tohum)
+		b.yol = "isaret"
+		var ri := Sim.oyna(tohum, [b], 2700.0)
+		printerr("bot işaret ateşi tohum %d: bitti=%s yol=%s süre=%.0f gün=%d devrilme=%d" % [tohum, ri["bitti"], ri["dunya"].kacis_yolu, ri["sure"], ri["gun"], int(ri["olay"].get("isaret_devrildi", 0))])
+		dogru(ri["bitti"] and ri["dunya"].kacis_yolu == "isaret", "bot işaret ateşiyle kurtuldu (tohum %d)" % tohum)
 	var r2 := Sim.oyna(3, [Bot.new(0.85, 0.9, 3, 0), Bot.new(0.8, 0.85, 4, 1)], 2700.0)
 	printerr("bot iki kişi: bitti=%s süre=%.0f gün=%d" % [r2["bitti"], r2["sure"], r2["gun"]])
 	dogru(r2["bitti"], "iki bot birlikte kaçtı")

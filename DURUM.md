@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.2 (19.12.2026: zorluk seçimi; 0.1 yayında)  
+**Sürüm:** 0.3 (22.12.2026: işaret ateşi, yer seçme, müzik)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -11,12 +11,16 @@ Gemi battı, kumsala vurdun. Önce dal ve taş toplayıp bıçak yaparsın. Sonr
 - Balta, yağmur toplayıcı ve barınak yaparsın.
 - İp merdivenle tepeye çıkıp pusulayı bulursun.
 - Kaba yelkeni ya dokursun ya da fırtınanın kıyıya attığı sandıktan alırsın.
-- Sal yerinde salı kurup kaçarsın.
+- Sal yerinde salı kurup kaçarsın **ya da (0.3)** zirvedeki taş halkaya işaret ateşi kurarsın (6 kütük, 6 taş, 3 ip).
+  - Gemi 3. günden sonra günaşırı gece geçer, fırtınada gelmez. Ateş gemi görene kadar 36 sn yanık kalmalı; kütükle beslenir (en çok 24 sn'lik yakıt).
+  - Işık domuz çeker; domuz ateşi 5 sn'de devirir. Kaçırırsan iki gece sonra yeniden denersin.
 
 Oyun hakkında:
 
 - **Bölgeler:** 3 (kumsal, orman, tepe).
-- **Tarifler:** 15.
+- **Tarifler:** 16.
+- **Yer seçme (0.3):** yapı seçilince önizleme çıkar (etki halkasıyla); yürü ya da fareyle taşı, E/tıkla kur, Q/Esc vazgeç.
+- **Müzik (0.3):** gündüz ve gece döngüsü, CC0 (`muzik/KAYNAK.txt`). Ses düğmesi Açık / Müziksiz / Kapalı.
 - **Gün:** 3,5 dakika (gündüz 150 sn, gece 60 sn).
 - **Hava:** güneşli, sıcak, yağmur, fırtına.
 - **Tehlikeler:** gece soğuğu, gece saldıran yengeçler, önce uyarıp sonra hücum eden yaban domuzları.
@@ -51,29 +55,29 @@ Oyun hakkında:
   - `sahne.gd`: dünya ve kamera.
   - `gece.gd`: ışık delikli gece ve yağmur.
   - `arayuz.gd`: menü, gösterge, üretim paneli.
-  - `ses.gd`: kodla ses.
+  - `ses.gd`: kodla efekt, müzik geçişi.
 - `ana.gd`: girdi → oyuncu girdisi, döngü, kayıt (`user://issiz_kayit.json`), otomasyon bayrakları.
 - `testler/calistir.gd`: mantık testleri. `godot --headless --path . -s res://testler/calistir.gd`
 
 ## Test ve ölçüm
 
-- **Mantık:** `testler/calistir.gd` 102/0. Ada, sınırlar, toplama, alet, üretim, yer koşulları, ihtiyaçlar, soğuk, hayvanlar, bayılma, kayıt (bozuk kayıt dahil), bot oyunları.
-- **Profiller:** `testler/profiller.gd`, 8 profil + 2b × 3 tohum. 27/27 kaçış, bot çoğunlukla 14-19 dk, en uzun 36 dk.
+- **Mantık:** `testler/calistir.gd` 155/0 (22.12; `HIZLI=1` bot oyunlarını atlar). Ada, sınırlar, toplama, alet, üretim, yer koşulları, ihtiyaçlar, soğuk, hayvanlar, bayılma, kayıt (bozuk kayıt dahil), bot oyunları.
+- **Profiller:** `testler/profiller.gd`, 8 profil + 2b × 3 tohum. 27/27 kaçış, bot çoğunlukla 14-19 dk, en uzun 36 dk (0.2). 0.3 ile sıradan, acemi, hırslı: 9/9 salla, 14-36 dk. İşaret ateşiyle (`YOL=isaret`, 4 profil) 11/12, 17-31 dk: sıradan bir oyunda 45 dk içinde kaçamadı.
 - **Gerçek girdi:** `godot --path . -- --tikla`, 16/16 (menü tıklama, yürüme, basılı toplama, panel, fare ve klavye üretimi, yeme, duraklat, kayıt-devam, 2. oyuncu).
 - **Kare hızı (960x540, vsync kapalı):**
   - 2 kişi, 2. gün: ort. 64 fps, en kötü %1'lik dilim 36 fps.
   - Tek kişi, gece: ort. 89 fps, en kötü %1'lik dilim 65 fps.
-- **Ekran ve tanıtım çekimi:** `godot --path . -- --ekran=dosya.png --sn=60 [--kisi=2] [--panel] [--temiz] [--zoom=2]`.
+- **Ekran ve tanıtım çekimi:** `godot --path . -- --ekran=dosya.png --sn=60 [--kisi=2] [--panel] [--temiz] [--zoom=2] [--yol=isaret] [--elle]` (`--elle`: bot `--sn` saniyeye kadar oynar, sonrası klavyeyle).
 - **Ölçüm:** `--olc=20 --boyut=960x540`.
 
 ## Bilinen eksikler
 
 - **İnsanla denenmedi:** süreler bot ölçümünden tahmin.
-- **Ses ve web:** ses (kodla üretilen) burada dinlenmedi; web dışa aktarımı denenmedi. Dışa aktarma ayarı ana oturumda.
-- **Müzik yok.** İnşa yeri seçilemiyor (yapı oyuncunun önüne kurulur).
+- **Ses:** kulakla dinlenmedi; yalnız müziğin tarayıcıda çaldığı ölçüldü.
+- **Tek ada** var.
 - **Kamera:** iki kişi arasında ip var (yatay 1500, dikey 780 px); ekranı bölme yok.
 
 ## Çevrimiçi nasıl eklenir
 
-Dunya yalnızca oyuncu girdisi sözlüklerini (`hareket`, `etkiles`, `ye`, `uret`) alıp adımlar. Sunucu ya da ev sahibi Dunya'yı çalıştırır, istemcilerden yalnız bu sözlükleri alır.
+Dunya yalnızca oyuncu girdisi sözlüklerini (`hareket`, `etkiles`, `ye`, `uret`, `yer`) alıp adımlar. Sunucu ya da ev sahibi Dunya'yı çalıştırır, istemcilerden yalnız bu sözlükleri alır.
 Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne farkları) istemcilere gönderilir; istemci yalnızca çizer.

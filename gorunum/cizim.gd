@@ -271,6 +271,57 @@ static func yapi(c: CanvasItem, y: Dictionary, zaman: float) -> void:
 			barinak(c, p)
 		"merdiven":
 			merdiven(c, p)
+		"isaret":
+			isaret(c, p, float(y["yakit"]), zaman)
+
+
+## İşaret ateşi: çatılmış kütük kule; yanınca alev ve göğe uzayan duman.
+static func isaret(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:
+	golge_daire(c, p, 26.0, 1.0)
+	for i in 4:
+		var y := 8.0 - i * 9.0
+		var w := 26.0 - i * 3.0
+		c.draw_line(p + Vector2(-w, y), p + Vector2(w, y), Renk.GOVDE.darkened(0.15 * (i % 2)), 7.0)
+		c.draw_circle(p + Vector2(-w, y), 3.8, Renk.TAHTA)
+		c.draw_circle(p + Vector2(w, y), 3.8, Renk.TAHTA)
+	if yakit <= 0.0:
+		return
+	var guc := clampf(yakit / Veri.ISARET_DOLU, 0.35, 1.0)
+	c.draw_circle(p + Vector2(0, -20), 90.0 * guc, Color(1.0, 0.6, 0.25, 0.14))
+	for i in 9:
+		var t := fmod(z * 0.35 + i / 9.0, 1.0)
+		c.draw_circle(p + Vector2(sin(z + i * 1.7) * 10.0 + t * 46.0, -50.0 - t * 190.0), 9.0 + t * 24.0, Color(0.93, 0.88, 0.84, 0.30 * (1.0 - t)))
+	for i in 3:
+		var h := (74.0 - i * 20.0) * guc * (1.0 + sin(z * 9.0 + i * 2.0) * 0.1)
+		var w := (25.0 - i * 6.0) * (0.6 + 0.4 * guc)
+		var renk: Color = [Renk.ATES, Renk.ALTIN, Color("fff1c1")][i]
+		var o := p + Vector2(0, -22)
+		c.draw_colored_polygon(PackedVector2Array([o + Vector2(-w, 0), o + Vector2(-w * 0.45, -h * 0.5), o + Vector2(sin(z * 7.0 + i) * 6.0, -h), o + Vector2(w * 0.5, -h * 0.45), o + Vector2(w, 0), o + Vector2(0, w * 0.4)]), renk)
+
+
+## Gece açıktan geçen gemi: kâğıt gövde, ışıklı pencereler.
+static func gemi(c: CanvasItem, p: Vector2, z: float, gordu: float) -> void:
+	var q := p + Vector2(0, sin(z * 1.4) * 3.0)
+	c.draw_colored_polygon(PackedVector2Array([q + Vector2(-84, 14), q + Vector2(84, 14), q + Vector2(70, 26), q + Vector2(-70, 26)]), Color(Renk.KOPUK, 0.25))
+	c.draw_colored_polygon(PackedVector2Array([q + Vector2(-78, -12), q + Vector2(82, -12), q + Vector2(64, 16), q + Vector2(-66, 16)]), Color("3b3350"))
+	c.draw_rect(Rect2(q + Vector2(-78, -12), Vector2(160, 5)), Renk.TEHLIKE)
+	c.draw_rect(Rect2(q + Vector2(-46, -34), Vector2(74, 22)), Renk.KAGIT)
+	c.draw_rect(Rect2(q + Vector2(-8, -58), Vector2(18, 25)), Renk.TEHLIKE)
+	c.draw_rect(Rect2(q + Vector2(-8, -58), Vector2(18, 6)), Renk.MUREKKEP)
+	for k in 5:
+		c.draw_circle(q + Vector2(-38 + k * 14, -23), 3.6, Renk.ALTIN)
+	if gordu > 0.0:
+		# İşareti fark ettikçe projektörü adaya döner.
+		c.draw_circle(q + Vector2(66, -18), 7.0 + 5.0 * gordu, Color(1.0, 0.95, 0.7, 0.35 + 0.5 * gordu))
+
+
+## Taş halka: işaret ateşinin yeri.
+static func tas_halka(c: CanvasItem, p: Vector2) -> void:
+	for i in 10:
+		var a := TAU * i / 10.0
+		var q := p + Vector2(cos(a) * 40.0, sin(a) * 26.0)
+		golge_daire(c, q, 6.0, 0.5)
+		c.draw_circle(q, 6.5, Renk.KAGIT_KOYU if i % 2 else Renk.KAYA)
 
 
 static func ates(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:

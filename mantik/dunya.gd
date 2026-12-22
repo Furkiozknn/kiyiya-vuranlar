@@ -24,8 +24,15 @@ var _gece_onceki := false
 var _yagmur_sayac := 0.0
 var _firtina_vurdu: Dictionary = {}
 var zorluk := "normal"
+var zirve := Vector2.ZERO # işaret ateşinin yeri (tepede açık bir nokta)
+var gemi_gordu := 0.0 # 0..1: gemi işareti ne kadar gördü
+var kacis_yolu := "" # sal | isaret
+var _isaret_domuz_t := 0.0
 ## Nesne ızgarası: hücre -> nesne indeksleri (yakın sorgular için).
+const KUR_MENZIL := 150.0 # yapı yeri seçilirken oyuncudan en çok uzaklık
+const YERSIZ := Vector2(-9999, -9999)
 const IZ := 128.0
+const YAPI_R := {"ates": 16.0, "su_kabi": 16.0, "barinak": 40.0, "merdiven": 0.0, "isaret": 24.0}
 const IP_X := 1500.0 # iki oyuncu arası en çok yatay uzaklık
 const IP_Y := 780.0
 var _izgara: Dictionary = {}
@@ -50,6 +57,9 @@ func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal") -> void:
 	_izgara = {}
 	ist = {"toplanan": 0, "uretilen": 0, "bayilma": 0, "hasar": 0.0, "avlanan": 0, "yenilen": 0, "kesif_gun": {}}
 	_dagit()
+	zirve = _zirve_bul()
+	gemi_gordu = 0.0
+	kacis_yolu = ""
 	oyuncular = []
 	for i in oyuncu_sayisi:
 		oyuncular.append(_yeni_oyuncu(ada.baslangic + Vector2(i * 40 - (oyuncu_sayisi - 1) * 20, 0)))
@@ -113,6 +123,26 @@ func _dagit() -> void:
 		_hayvan_ekle("yengec", _bos_nokta("kumsal", 40.0))
 	for i in int(zr("domuz")):
 		_hayvan_ekle("domuz", _bos_nokta("orman", 60.0))
+
+
+## Tepede, denize yakın ama çevresi açık nokta. Rastgelelik kullanmaz: eski kayıtlardaki ada değişmez.
+func _zirve_bul() -> Vector2:
+	var sec := ada.tepe_sandik
+	var en := -INF
+	for y in range(200, 1300, 50):
+		for x in range(2300, 3400, 50):
+			var p := Vector2(x, y)
+			if not ada.karada(p, 110.0) or ada.bolge(p) != "tepe" or not ada._sinira_uzak(p, 110.0):
+				continue
+			var acik := minf(130.0, p.distance_to(ada.tepe_sandik) - 60.0)
+			for k: int in yakin_nesneler(p):
+				var n: Dictionary = nesneler[k]
+				acik = minf(acik, (n["p"] as Vector2).distance_to(p) - engel_r(n))
+			var puan := acik - absf(ada.kiyi_uzaklik(p) - 170.0) * 0.25
+			if puan > en:
+				en = puan
+				sec = p
+	return sec
 
 
 func _bos_nokta(bolge: String, aralik: float) -> Vector2:
@@ -187,6 +217,36 @@ func hava() -> String:
 	return ["gunesli", "sicak", "yagmur", "firtina"][r.randi() % 4]
 
 
+## Bu günün gecesi ufuktan gemi geçer mi?
+func gemi_gunu() -> bool:
+	return gun() >= 3 and gun() % 2 == 1 and hava() != "firtina"
+
+
+func gemi_var() -> bool:
+	return gece() and gemi_gunu()
+
+
+## Geminin yeri: tepe kıyısının açığından, gece boyunca bir uçtan öbürüne.
+func gemi_konum() -> Vector2:
+	var kiyi := zirve
+	var en := INF
+	for q: Vector2 in ada.kiyi:
+		if q.distance_to(zirve) < en:
+			en = q.distance_to(zirve)
+			kiyi = q
+	var disari := (kiyi - zirve).normalized()
+	var yan := disari.orthogonal()
+	var s := clampf((gun_ici() - Veri.GUNDUZ_SN) / Veri.GECE_SN, 0.0, 1.0)
+	return kiyi + disari * 120.0 + yan * lerpf(-620.0, 620.0, s)
+
+
+func isaret() -> Dictionary:
+	for y: Dictionary in yapilar:
+		if y["tur"] == "isaret":
+			return y
+	return {}
+
+
 func hava_veri() -> Dictionary:
 	return Veri.HAVALAR[hava()]
 
@@ -204,6 +264,7 @@ func adim(dt: float, girdiler: Array) -> void:
 		_oyuncu_adim(i, dt, g)
 	_hayvanlar_adim(dt)
 	_yapilar_adim(dt)
+	_isaret_adim(dt)
 	_yenilenme()
 	_bayilma_denetle(dt)
 
@@ -223,8 +284,15 @@ func _zaman_olaylari() -> void:
 	var gc := gece()
 	if gc != _gece_onceki:
 		_gece_onceki = gc
+		if not gc:
+			if gemi_gordu > 0.0:
+				olaylar.append({"tur": "gemi_gitti"})
+			gemi_gordu = 0.0
 		if gc:
 			olaylar.append({"tur": "gece"})
+			_isaret_domuz_t = 3.0
+			if gemi_gunu():
+				olaylar.append({"tur": "gemi"})
 			for o: Dictionary in oyuncular:
 				if not o["mesale"] and int(canta.get("mesale", 0)) > 0:
 					canta["mesale"] = int(canta["mesale"]) - 1
@@ -313,7 +381,7 @@ func _oyuncu_adim(i: int, dt: float, g: Dictionary) -> void:
 	# Üretim.
 	var u: String = g.get("uret", "")
 	if u != "":
-		var hata := uret(i, u)
+		var hata := uret(i, u, g.get("yer", YERSIZ))
 		if hata != "":
 			olaylar.append({"tur": "uyari", "oyuncu": i, "metin": hata})
 	# Etkileşim (basılı tutma).
@@ -335,7 +403,7 @@ func _kesif(p: Vector2) -> void:
 ## Isınma: yanan ateşin yakını ya da barınak.
 func sicakta(p: Vector2) -> bool:
 	for y: Dictionary in yapilar:
-		if y["tur"] == "ates" and float(y["yakit"]) > 0.0 and p.distance_to(y["p"]) < Veri.ATES_SICAKLIK_R:
+		if y["tur"] in ["ates", "isaret"] and float(y["yakit"]) > 0.0 and p.distance_to(y["p"]) < Veri.ATES_SICAKLIK_R:
 			return true
 		if y["tur"] == "barinak" and p.distance_to(y["p"]) < 90.0:
 			return true
@@ -397,6 +465,12 @@ func hedef_bul(i: int) -> Array:
 	for j in oyuncular.size():
 		if j != i and oyuncular[j]["baygin"] and p.distance_to(oyuncular[j]["p"]) < Veri.ERISIM + 10.0:
 			return ["arkadas", j]
+	# İşaret ateşi sönmek üzereyse ya da mızrak yoksa, araya giren domuz kütük atmayı engellemez.
+	for j in yapilar.size():
+		var y: Dictionary = yapilar[j]
+		if y["tur"] == "isaret" and (not aletler.has("mizrak") or float(y["yakit"]) < 5.0) and _yapi_etkilesilir(y) \
+				and on.distance_to(y["p"]) - float(y["r"]) * 0.7 < Veri.ERISIM:
+			return ["yapi", j]
 	var en := INF
 	var sec := ["", -1]
 	for j in hayvanlar.size():
@@ -461,6 +535,8 @@ func _yapi_etkilesilir(y: Dictionary) -> bool:
 			return int(y["su"]) > 0
 		"barinak":
 			return gece()
+		"isaret":
+			return gemi_var() and int(canta.get("kutuk", 0)) >= 1 and float(y["yakit"]) < Veri.ISARET_DOLU - Veri.ISARET_KUTUK
 	return false
 
 
@@ -595,6 +671,12 @@ func _yapi_kullan(i: int, idx: int) -> void:
 			olaylar.append({"tur": "icti", "oyuncu": i, "p": y["p"]})
 		"barinak":
 			uyu()
+		"isaret":
+			canta["kutuk"] = int(canta["kutuk"]) - 1
+			if float(y["yakit"]) <= 0.0:
+				olaylar.append({"tur": "isaret_yandi", "p": y["p"]})
+			y["yakit"] = minf(Veri.ISARET_DOLU, float(y["yakit"]) + Veri.ISARET_KUTUK)
+			olaylar.append({"tur": "ates_beslendi", "p": y["p"]})
 
 
 ## Barınakta uyu: sabaha atlar, can yenilenir, ihtiyaçlar biraz düşer.
@@ -647,6 +729,8 @@ func _saldir(i: int, idx: int) -> void:
 		_ver(Veri.HAYVANLAR["domuz"]["ver"], h["p"])
 		h["durum"] = "olu"
 		h["olu_t"] = t + Veri.GUN_SN * 1.5
+		if h.get("isik", false):
+			h["olu_t"] = INF # ışığa gelen domuz geri doğmaz, gece bitince silinir
 		ist["avlanan"] += 1
 	else:
 		h["durum"] = "kac"
@@ -710,7 +794,9 @@ func malzeme_var(tr: Dictionary) -> bool:
 
 
 ## Tarif şu an yapılabilir mi? "" ya da engel metni döner.
-func uretim_engeli(i: int, id: String) -> String:
+## yer: oyuncunun seçtiği kurulum noktası; verilmezse yapı oyuncunun önüne kurulur.
+## yer_bak false ise "serbest" yapının yeri denetlenmez (yer sonra seçilecek).
+func uretim_engeli(i: int, id: String, yer: Vector2 = YERSIZ, yer_bak: bool = true) -> String:
 	var tr := tarif(id)
 	if tr.is_empty():
 		return "Bilinmeyen tarif."
@@ -719,6 +805,8 @@ func uretim_engeli(i: int, id: String) -> String:
 		return "Zaten var."
 	if id == "merdiven" and ucurum_acik:
 		return "Merdiven kurulu."
+	if id == "isaret" and not isaret().is_empty():
+		return "Zaten kurulu."
 	if not malzeme_var(tr):
 		return "Malzeme eksik."
 	match tr.get("yer", ""):
@@ -729,15 +817,25 @@ func uretim_engeli(i: int, id: String) -> String:
 			if (o["p"] as Vector2).distance_to(ada.sal_yeri) > 170.0:
 				return "Sal yerinde (kumsaldaki işaret) kurulur."
 		"serbest":
-			if _kurulum_yeri(o).x < -9000.0:
+			if yer_bak and _kurulum_yeri(o, yer).x < -9000.0:
 				return "Burası uygun değil; açık bir yer bul."
+		"zirve":
+			if (o["p"] as Vector2).distance_to(zirve) > 150.0:
+				return "Tepedeki taş halkada kurulur."
 	if tr["tur"] == "pisir" and _yanan_ates(o["p"], 130.0).is_empty():
 		return "Pişirmek için yanan ateşin yanında ol."
 	return ""
 
 
-func _kurulum_yeri(o: Dictionary) -> Vector2:
+func _kurulum_yeri(o: Dictionary, yer: Vector2 = YERSIZ) -> Vector2:
 	var p: Vector2 = (o["p"] as Vector2) + (o["yon"] as Vector2) * 46.0
+	if yer.x > -9000.0:
+		p = yer
+		# Seçilen yer elin altında ve aynı bölgede olmalı; oyuncunun üstüne kurulmaz.
+		var uz := p.distance_to(o["p"])
+		if uz > KUR_MENZIL + 1.0 or uz < 30.0 or ada.sinir_keser(o["p"], p, orman_acik, ucurum_acik) \
+				or p.distance_to(zirve) < 70.0:
+			return YERSIZ
 	if not ada.karada(p, 40.0):
 		return Vector2(-9999, -9999)
 	for k: int in yakin_nesneler(p):
@@ -757,8 +855,8 @@ func _yanan_ates(p: Vector2, r: float) -> Dictionary:
 	return {}
 
 
-func uret(i: int, id: String) -> String:
-	var engel := uretim_engeli(i, id)
+func uret(i: int, id: String, yer: Vector2 = YERSIZ) -> String:
+	var engel := uretim_engeli(i, id, yer)
 	if engel != "":
 		return engel
 	var tr := tarif(id)
@@ -780,9 +878,9 @@ func uret(i: int, id: String) -> String:
 		"pisir":
 			canta[id] = int(canta.get(id, 0)) + 1
 		"yapi":
-			var p := ada.ucurum_kapi if id == "merdiven" else _kurulum_yeri(o)
-			var y := {"id": _sonraki_id, "tur": id, "p": p, "r": {"ates": 16.0, "su_kabi": 16.0, "barinak": 40.0, "merdiven": 0.0}[id],
-				"yakit": Veri.ATES_YAKIT_GUN, "su": 1}
+			var p := ada.ucurum_kapi if id == "merdiven" else (zirve if id == "isaret" else _kurulum_yeri(o, yer))
+			var y := {"id": _sonraki_id, "tur": id, "p": p, "r": YAPI_R[id],
+				"yakit": 0.0 if id == "isaret" else Veri.ATES_YAKIT_GUN, "su": 1}
 			_sonraki_id += 1
 			yapilar.append(y)
 			if id == "merdiven":
@@ -790,6 +888,7 @@ func uret(i: int, id: String) -> String:
 				olaylar.append({"tur": "kapi_acildi", "kapi": "ucurum", "p": p})
 		"kacis":
 			bitti = true
+			kacis_yolu = "sal"
 			olaylar.append({"tur": "kacis"})
 	olaylar.append({"tur": "uretti", "oyuncu": i, "tarif": id, "p": o["p"]})
 	return ""
@@ -812,8 +911,75 @@ func _hayvanlar_adim(dt: float) -> void:
 		h["t"] = float(h["t"]) - dt
 		if h["tur"] == "yengec":
 			_yengec(h, v, dt, gc, oi, d, korkulu)
-		else:
+		elif not (h.get("isik", false) and _isik_domuzu(h, v, dt)):
 			_domuz(h, v, dt, gc, oi, d, korkulu)
+
+
+## İşaret ateşinin ışığı tepeye domuz çeker: halkanın dışından belirip ateşe hücum ederler.
+func _isaret_adim(dt: float) -> void:
+	var y := isaret()
+	if y.is_empty() or not gemi_var():
+		hayvanlar = hayvanlar.filter(func(h: Dictionary) -> bool: return not h.get("isik", false)) if _isik_domuzu_var() else hayvanlar
+		if not y.is_empty():
+			y["yakit"] = 0.0
+		return
+	if float(y["yakit"]) <= 0.0:
+		gemi_gordu = maxf(0.0, gemi_gordu - dt / Veri.ISARET_YANMA * 0.5)
+		return
+	y["yakit"] = maxf(0.0, float(y["yakit"]) - dt * (1.4 if float(hava_veri()["yagmur"]) > 0.0 else 1.0))
+	if y["yakit"] <= 0.0:
+		olaylar.append({"tur": "isaret_sondu", "p": y["p"]})
+	gemi_gordu = minf(1.0, gemi_gordu + dt / Veri.ISARET_YANMA)
+	if gemi_gordu >= 1.0:
+		bitti = true
+		kacis_yolu = "isaret"
+		olaylar.append({"tur": "kacis"})
+		return
+	_isaret_domuz_t -= dt
+	if _isaret_domuz_t <= 0.0:
+		_isaret_domuz_t = Veri.ISARET_DOMUZ_SN / zr("hayvan")
+		for deneme in 12:
+			var p := zirve + Vector2.RIGHT.rotated(rng.randf() * TAU) * rng.randf_range(300.0, 380.0)
+			if ada.karada(p, 30.0) and ada.bolge(p) == "tepe" and not ada.sinir_keser(p, zirve, false, false):
+				var h := _hayvan_ekle("domuz", p)
+				h["isik"] = true
+				h["can"] = 2
+				break
+
+
+func _isik_domuzu_var() -> bool:
+	for h: Dictionary in hayvanlar:
+		if h.get("isik", false):
+			return true
+	return false
+
+
+## Işığa gelen domuz: ateşe yürür, eşinir, hücum eder. Çarparsa ateşten yakıt dağılır.
+func _isik_domuzu(h: Dictionary, v: Dictionary, dt: float) -> bool:
+	var y := isaret()
+	if y.is_empty() or float(y["yakit"]) <= 0.0:
+		return false
+	var hp: Vector2 = h["p"]
+	if h["durum"] == "kos" and hp.distance_to(y["p"]) < float(v["r"]) + float(y["r"]) + 8.0:
+		y["yakit"] = maxf(0.0, float(y["yakit"]) - Veri.ISARET_DEVIRME)
+		h["durum"] = "kac"
+		h["t"] = 1.3
+		h["yon"] = (hp - (y["p"] as Vector2)).normalized()
+		olaylar.append({"tur": "isaret_devrildi", "p": y["p"]})
+		if y["yakit"] <= 0.0:
+			olaylar.append({"tur": "isaret_sondu", "p": y["p"]})
+		return true
+	if h["durum"] != "gez":
+		return false
+	if hp.distance_to(y["p"]) < 210.0:
+		h["durum"] = "hazirla"
+		h["t"] = 0.9
+		h["hedef"] = y["p"]
+		olaylar.append({"tur": "domuz_uyari", "p": hp})
+	else:
+		h["yon"] = ((y["p"] as Vector2) - hp).normalized()
+		h["p"] = _hareket_et(hp, (h["yon"] as Vector2) * float(v["hiz"]) * 1.7 * dt, 14.0)
+	return true
 
 
 func _barinakta(p: Vector2) -> bool:
@@ -1037,6 +1203,8 @@ func sozluk() -> Dictionary:
 			n.get("icerik", {}), n.get("enkaz", false), n.get("gunluk", false)])
 	var hs: Array = []
 	for h: Dictionary in hayvanlar:
+		if h.get("isik", false):
+			continue
 		hs.append([h["p"].x, h["p"].y, h["can"], h["durum"] == "olu", h["olu_t"]])
 	var ys: Array = []
 	for y: Dictionary in yapilar:
@@ -1046,7 +1214,7 @@ func sozluk() -> Dictionary:
 		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"]})
 	return {"surum": 1, "tohum": ada.tohum, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
-		"oyuncular": os, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys()}
+		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys()}
 
 
 ## Kayıttan yükler; bozuksa false döner ve durumu değiştirmez.
@@ -1103,10 +1271,10 @@ func yukle(v: Variant) -> bool:
 		if Veri.ALETLER.has(str(a)):
 			yeni.aletler[str(a)] = true
 	for y: Variant in v["yapilar"]:
-		if not (y is Dictionary) or not ["ates", "su_kabi", "barinak", "merdiven"].has(str(y.get("tur", ""))):
+		if not (y is Dictionary) or not YAPI_R.has(str(y.get("tur", ""))):
 			return false
 		yeni.yapilar.append({"id": yeni._sonraki_id, "tur": str(y["tur"]), "p": Vector2(float(y["x"]), float(y["y"])),
-			"r": {"ates": 16.0, "su_kabi": 16.0, "barinak": 40.0, "merdiven": 0.0}[str(y["tur"])],
+			"r": YAPI_R[str(y["tur"])],
 			"yakit": float(y.get("yakit", 0.0)), "su": int(y.get("su", 0))})
 		yeni._sonraki_id += 1
 	for i in os.size():
@@ -1129,6 +1297,7 @@ func yukle(v: Variant) -> bool:
 		for k: Variant in v["ist"]:
 			if yeni.ist.has(str(k)):
 				yeni.ist[str(k)] = v["ist"][k]
+	yeni.gemi_gordu = clampf(float(v.get("gemi", 0.0)), 0.0, 0.99)
 	yeni._gun_onceki = yeni.gun()
 	yeni._gece_onceki = yeni.gece()
 	# Durumu bu nesneye aktar.
@@ -1148,6 +1317,9 @@ func yukle(v: Variant) -> bool:
 	ist = yeni.ist
 	_izgara = yeni._izgara
 	bitti = false
+	zirve = yeni.zirve
+	gemi_gordu = yeni.gemi_gordu
+	kacis_yolu = ""
 	_sonraki_id = yeni._sonraki_id
 	_gun_onceki = yeni._gun_onceki
 	_gece_onceki = yeni._gece_onceki

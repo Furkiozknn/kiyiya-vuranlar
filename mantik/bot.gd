@@ -4,6 +4,7 @@ extends RefCounted
 ## beceri: tehlikeden kaçma ve tepki; akil: plan (ateşi geceden önce kurma, zamanında yeme).
 
 var beceri := 0.8
+var yol := "sal" # sal | isaret: hangi kaçışı dener
 var akil := 0.8
 var rng := RandomNumberGenerator.new()
 var oyuncu := 0
@@ -39,6 +40,8 @@ func girdi(d: Dunya, dt: float) -> Dictionary:
 		return g
 	_uret_bekle = maxf(0.0, _uret_bekle - dt)
 	var p: Vector2 = o["p"]
+	if yol == "isaret" and d.gemi_var() and not d.isaret().is_empty():
+		return _isaret_nobeti(d, g, p, dt)
 	# 1) Tehlike: saldırmaya hazırlanan ya da koşan domuzdan yana kaç.
 	_kacis_t = maxf(0.0, _kacis_t - dt)
 	if _kacis_t > 0.0:
@@ -133,6 +136,10 @@ func girdi(d: Dunya, dt: float) -> Dictionary:
 			return _erzak(d, g, p, dt)
 		"sal":
 			return _sal(d, g, p, dt)
+		"kutuk":
+			if int(d.canta.get("kutuk", 0)) < 9:
+				return _eksik_topla(d, g, p, {"kutuk": 9}, dt)
+			return _git(d, g, p, d.zirve + Vector2(0, 60), dt) if p.distance_to(d.zirve) > 120.0 else g
 		"bitti":
 			return g
 		_:
@@ -146,6 +153,8 @@ func girdi(d: Dunya, dt: float) -> Dictionary:
 				if d.malzeme_var(tr):
 					if tr.get("yer", "") == "ucurum":
 						return _git(d, g, p, d.ada.ucurum_kapi + Vector2(-30, 40), dt)
+					if tr.get("yer", "") == "zirve":
+						return _git(d, g, p, d.zirve, dt)
 					if tr.get("yer", "") == "serbest":
 						# Uygun yer bulamadıysa biraz yürü.
 						g["hareket"] = Vector2.RIGHT.rotated(rng.randf() * TAU)
@@ -154,7 +163,23 @@ func girdi(d: Dunya, dt: float) -> Dictionary:
 	return _eksik_topla(d, g, p, {"dal": 6, "lif": 4}, dt)
 
 
+## Gemi gecesi: ateşi besler, yaklaşan domuza mızrakla vurur.
+func _isaret_nobeti(d: Dunya, g: Dictionary, p: Vector2, dt: float) -> Dictionary:
+	var y := d.isaret()
+	if d.aletler.has("mizrak") and float(y["yakit"]) > 6.0 and rng.randf() < beceri:
+		for h: Dictionary in d.hayvanlar:
+			if h.get("isik", false) and h["durum"] != "olu" and p.distance_to(h["p"]) < 150.0:
+				return _git_ve_etkiles(d, g, p, h["p"], dt)
+	if float(y["yakit"]) < Veri.ISARET_DOLU - Veri.ISARET_KUTUK and int(d.canta.get("kutuk", 0)) > 0:
+		return _git_ve_etkiles(d, g, p, y["p"], dt)
+	if p.distance_to(y["p"]) > 90.0:
+		return _git(d, g, p, y["p"], dt)
+	return g
+
+
 func _plan_adimi(d: Dunya) -> String:
+	if yol == "isaret" and d.ucurum_acik and d.aletler.has("mizrak"):
+		return "isaret" if d.isaret().is_empty() else "kutuk"
 	for a: String in PLAN:
 		match a:
 			"kapi":

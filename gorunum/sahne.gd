@@ -9,6 +9,7 @@ var zaman := 0.0
 var yazilar_acik := true
 var sabit_zoom := 0.0 # >0 ise kamera bu yakınlıkta kalır (tanıtım görseli)
 var parcaciklar: Array = [] # {p, v, omur, renk, r}
+var hayalet: Array = [] # yeri seçilen yapı: {tur, p, uygun, oyuncu}
 var _yazilar: Array = [] # {p, metin, omur, renk}
 
 
@@ -183,6 +184,11 @@ func _katman_ciz() -> void:
 	var nefes := 0.5 + 0.5 * sin(zaman * 1.1)
 	c.draw_polyline(_kapali(Geometry2D.offset_polygon(a.kiyi, 10.0 + nefes * 8.0, Geometry2D.JOIN_ROUND)), Color(Renk.KOPUK, 0.55 - nefes * 0.25), 3.0, true)
 	c.draw_polyline(_kapali(Geometry2D.offset_polygon(a.kiyi, 28.0 + nefes * 14.0, Geometry2D.JOIN_ROUND)), Color(Renk.KOPUK, 0.22), 2.0, true)
+	Cizim.tas_halka(c, dunya.zirve)
+	if dunya.gemi_var():
+		var gp := dunya.gemi_konum()
+		if alan.grow(120.0).has_point(gp):
+			Cizim.gemi(c, gp, zaman, dunya.gemi_gordu)
 	var liste: Array = []
 	for n: Dictionary in dunya.nesneler:
 		if (n["var"] or n["tur"] in ["agac", "palmiye", "cali", "meyve_cali", "yuva"]) and alan.has_point(n["p"]):
@@ -217,6 +223,17 @@ func _katman_ciz() -> void:
 					if sure > 0.0:
 						oran = clampf(float(o["is_t"]) / sure, 0.0, 1.0)
 				Cizim.oyuncu(c, o, i, zaman, oran)
+	for y: Dictionary in hayalet:
+		var renk: Color = Color("9fe07a") if y["uygun"] else Renk.TEHLIKE
+		var hp: Vector2 = y["p"]
+		# Etki alanı: ateşin sıcak halkası, barınağın yağmurdan koruduğu yer.
+		var etki: float = {"ates": Veri.ATES_SICAKLIK_R, "barinak": 90.0}.get(y["tur"], 0.0)
+		if etki > 0.0:
+			c.draw_circle(hp, etki, Color(renk, 0.10))
+			c.draw_arc(hp, etki, 0, TAU, 48, Color(renk, 0.55), 2.0, true)
+		Cizim.yapi(c, {"tur": y["tur"], "p": hp, "yakit": 0.0, "su": 0}, zaman)
+		c.draw_circle(hp, float(Dunya.YAPI_R[y["tur"]]) + 12.0, Color(renk, 0.28))
+		c.draw_arc(hp, float(Dunya.YAPI_R[y["tur"]]) + 12.0, 0, TAU, 32, renk, 3.0, true)
 	# Hedef vurgusu: etkileşilebilir en yakın şeyin altında ince halka.
 	for i in dunya.oyuncular.size():
 		var o: Dictionary = dunya.oyuncular[i]

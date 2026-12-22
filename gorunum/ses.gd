@@ -3,6 +3,11 @@ extends Node
 
 const ORAN := 22050
 var acik := true
+var muzik_acik := true
+## Müzik: Abstraction (CC0), bkz. muzik/KAYNAK.txt. Gündüz ve gece parçası birbirine geçer.
+const MUZIK := {"gunduz": preload("res://muzik/gunduz.ogg"), "gece": preload("res://muzik/gece.ogg")}
+const MUZIK_DB := {"gunduz": -15.0, "gece": -13.0}
+var _muzik: Dictionary = {} # ad -> {"c": AudioStreamPlayer, "g": 0..1}
 var _sesler: Dictionary = {}
 var _havuz: Array = []
 var _sira := 0
@@ -52,6 +57,32 @@ func _ready() -> void:
 	_dalga.stream = akis
 	_dalga.volume_db = -10.0
 	add_child(_dalga)
+	for ad: String in MUZIK:
+		var m := AudioStreamPlayer.new()
+		var parca: AudioStreamOggVorbis = MUZIK[ad]
+		parca.loop = true
+		m.stream = parca
+		m.volume_db = -60.0
+		add_child(m)
+		_muzik[ad] = {"c": m, "g": 0.0}
+
+
+## Her kare: istenen parçaya yumuşak geçiş. Susan parça durur, sesi açılınca kaldığı yerden sürer.
+func muzik_guncelle(gece: bool, dt: float, guc: float = 1.0) -> void:
+	for ad: String in _muzik:
+		var k: Dictionary = _muzik[ad]
+		var c: AudioStreamPlayer = k["c"]
+		var hedef := guc if acik and muzik_acik and (ad == "gece") == gece else 0.0
+		k["g"] = move_toward(float(k["g"]), hedef, dt / 2.5)
+		if float(k["g"]) <= 0.001:
+			if c.playing:
+				c.stream_paused = true
+			continue
+		if c.stream_paused:
+			c.stream_paused = false
+		if not c.playing:
+			c.play()
+		c.volume_db = float(MUZIK_DB[ad]) + linear_to_db(float(k["g"]))
 
 
 func _kare(t: float, f: float) -> float:

@@ -88,6 +88,8 @@ const TARIFLER := [
 		"aciklama": "Denizde günlerce yetecek yiyecek. Av eti ve balık ister."},
 	{"id": "sal", "ad": "Sal", "tur": "kacis", "yer": "sal_yeri", "gerek": {"kutuk": 10, "ip": 6, "bez": 2, "pusula": 1, "erzak": 1},
 		"aciklama": "Sal yerinde kur ve adadan kaç."},
+	{"id": "isaret", "ad": "İşaret ateşi", "tur": "yapi", "yer": "zirve", "gerek": {"kutuk": 6, "tas": 6, "ip": 3},
+		"aciklama": "Tepede kur. Gemi geçen gece yak ve söndürme: kurtulursun."},
 ]
 
 ## Dünyadaki nesne türleri.
@@ -128,3 +130,10 @@ const HAVA_SIRASI := ["gunesli", "sicak", "yagmur", "firtina", "gunesli", "sicak
 
 const ATES_YAKIT_GUN := 1.5 # kamp ateşi bu kadar gün yanar; 2 dal ile tazelenir
 const SU_KABI_KAPASITE := 4
+
+# --- İşaret ateşi: ikinci kaçış yolu. Tek günlerin gecesi (3, 5, 7...) ufuktan gemi geçer; fırtınada geçmez. ---
+const ISARET_YANMA := 36.0 # geminin görmesi için ateşin toplam yanması gereken süre (sn)
+const ISARET_KUTUK := 8.0 # bir kütük bu kadar saniye yakar
+const ISARET_DOLU := 24.0
+const ISARET_DEVIRME := 5.0 # domuz ateşe çarpınca dağılan yakıt (sn)
+const ISARET_DOMUZ_SN := 9.0 # ışığa bu aralıkla domuz gelir (zorluğa göre değişir)

@@ -1,4 +1,5 @@
 extends SceneTree
+## YOL=isaret: botlar sal yerine işaret ateşiyle kaçmayı dener.
 ## 8 oyuncu profili + iki kişilik (2b): botlarla tam oyun, her biri 3 tohum.
 ## godot --headless --path . -s res://testler/profiller.gd
 
@@ -31,7 +32,10 @@ func _init() -> void:
 			var botlar: Array = []
 			for k in (pr[1] as Array).size():
 				var ba: Array = pr[1][k]
-				botlar.append(Bot.new(ba[0], ba[1], tohum * 7 + k, k))
+				var bot := Bot.new(ba[0], ba[1], tohum * 7 + k, k)
+				if OS.get_environment("YOL") == "isaret":
+					bot.yol = "isaret"
+				botlar.append(bot)
 			var d := Dunya.new()
 			d.kur(tohum, botlar.size(), zorluk)
 			var son_yeni := 0.0
@@ -55,7 +59,7 @@ func _init() -> void:
 					if o["tur"] in ["toslama", "kiskac", "domuz_uyari"]:
 						tehlike += 1
 			satir.append("%s %4.1fdk gün%d bayılma%d hasar%d tehlike%d ilk_üretim%.0fsn en_uzun_boşluk%.0fsn" % [
-				"KAÇTI" if d.bitti else "kalmadı", d.t / 60.0, d.gun(), int(d.ist["bayilma"]), int(hasar), tehlike, ilk_uretim, en_bosluk])
+				("KAÇTI(%s)" % d.kacis_yolu) if d.bitti else "kalmadı", d.t / 60.0, d.gun(), int(d.ist["bayilma"]), int(hasar), tehlike, ilk_uretim, en_bosluk])
 		print("%s:" % pr[0])
 		for s: String in satir:
 			print("   ", s)

@@ -16,6 +16,7 @@ var _botlar: Array = [] # menü arka planı ya da otomatik oyun
 var _tuslar: Dictionary = {}
 var _basildi: Dictionary = {}
 var _bekleyen_uret: Array = ["", ""]
+var _bekleyen_yer: Array = [Dunya.YERSIZ, Dunya.YERSIZ]
 var _sarsinti := 0.0
 var _args: Dictionary = {}
 var _oto := false
@@ -64,6 +65,7 @@ func _menuye_don() -> void:
 	arayuz.mod = "menu"
 	arayuz.kayit_var = FileAccess.file_exists(KAYIT)
 	arayuz.panel_oyuncu = -1
+	arayuz.yerlesen = ["", ""]
 	ses.dalga(true)
 
 
@@ -81,6 +83,7 @@ func _oyunu_ac() -> void:
 	_oto = false
 	_tuslar = {}
 	_bekleyen_uret = ["", ""]
+	arayuz.yerlesen = ["", ""]
 	oyuncu_sayisi = dunya.oyuncular.size()
 	sahne.kur(dunya)
 	arayuz.dunya = dunya
@@ -112,8 +115,16 @@ func _istek(eylem: String, veri: Variant) -> void:
 			arayuz.zorluk = zorluk
 			_ayar_kaydet()
 		"ses":
-			ses.acik = not ses.acik
+			# açık > müziksiz > kapalı
+			if ses.acik and ses.muzik_acik:
+				ses.muzik_acik = false
+			elif ses.acik:
+				ses.acik = false
+			else:
+				ses.acik = true
+				ses.muzik_acik = true
 			arayuz.ses_acik = ses.acik
+			arayuz.muzik_acik = ses.muzik_acik
 			ses.dalga(ses.acik)
 			_ayar_kaydet()
 		"cikis":
@@ -131,7 +142,39 @@ func _istek(eylem: String, veri: Variant) -> void:
 			_menuye_don()
 		"uret":
 			var a: Array = veri
-			_bekleyen_uret[int(a[0])] = str(a[1])
+			var kim := int(a[0])
+			var tr := dunya.tarif(str(a[1]))
+			if tr.get("yer", "") == "serbest" and dunya.uretim_engeli(kim, str(a[1]), Dunya.YERSIZ, false) == "":
+				# Yapının yeri seçilir: panel kapanır, hayalet oyuncuyla (ya da fareyle) gezer.
+				arayuz.yerlesen[kim] = str(a[1])
+				arayuz.panel_oyuncu = -1
+				arayuz.fare_oynadi = false
+			else:
+				_bekleyen_uret[kim] = str(a[1])
+		"yer_koy":
+			_yer_koy(int(veri))
+
+
+## Seçilen yapının kurulacağı nokta: fare kullanıldıysa (tek kişi) farenin yeri, yoksa oyuncunun önü.
+func _kurulum_noktasi(i: int) -> Vector2:
+	var o: Dictionary = dunya.oyuncular[i]
+	var p: Vector2 = o["p"]
+	if oyuncu_sayisi == 1 and arayuz.fare_oynadi:
+		var w: Vector2 = sahne.get_viewport().get_canvas_transform().affine_inverse() * (arayuz.fare_konum() as Vector2)
+		return p + (w - p).limit_length(Dunya.KUR_MENZIL)
+	return p + (o["yon"] as Vector2) * 74.0
+
+
+func _yer_koy(i: int) -> void:
+	var id: String = arayuz.yerlesen[i]
+	var p := _kurulum_noktasi(i)
+	var engel := dunya.uretim_engeli(i, id, p)
+	if engel != "":
+		arayuz.bildir(engel, Renk.ATES)
+		return
+	_bekleyen_uret[i] = id
+	_bekleyen_yer[i] = p
+	arayuz.yerlesen[i] = ""
 
 
 # ---------------------------------------------------------------- girdi
@@ -168,6 +211,8 @@ func _tus_eylemi(k: int) -> void:
 	if k == KEY_ESCAPE:
 		if arayuz.mod == "nasil":
 			_istek("geri", null)
+		elif mod == "oyun" and arayuz.yerlesen != ["", ""]:
+			arayuz.yerlesen = ["", ""]
 		elif mod == "oyun" and arayuz.panel_oyuncu >= 0:
 			arayuz.panel_oyuncu = -1
 		elif mod == "oyun":
@@ -184,6 +229,23 @@ func _tus_eylemi(k: int) -> void:
 	if mod != "oyun" or _oto:
 		return
 	var tek := oyuncu_sayisi == 1
+	# Yer seçme: etkileşim tuşu kurar, üretim tuşu vazgeçer, yürüme tuşu fareyi bırakır.
+	if arayuz.yerlesen[0] != "":
+		if k in [KEY_E, KEY_SPACE] or (tek and k in [KEY_ENTER, KEY_KP_ENTER]):
+			_yer_koy(0)
+			return
+		if k in [KEY_Q, KEY_TAB]:
+			arayuz.yerlesen[0] = ""
+			return
+		if k in [KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+			arayuz.fare_oynadi = false
+	if not tek and arayuz.yerlesen[1] != "":
+		if k in [KEY_ENTER, KEY_KP_ENTER]:
+			_yer_koy(1)
+			return
+		if k == KEY_CTRL + 1000000:
+			arayuz.yerlesen[1] = ""
+			return
 	# Üretim paneli: aç/kapa ve gezinme.
 	if k in [KEY_Q, KEY_TAB]:
 		arayuz.panel_ac(0)
@@ -232,12 +294,13 @@ func _girdiler() -> Array:
 			semalar[0][a] = semalar[0][a] + semalar[1][a]
 	for i in oyuncu_sayisi:
 		var s: Dictionary = semalar[i]
-		var g := {"hareket": Vector2.ZERO, "etkiles": false, "ye": false, "uret": _bekleyen_uret[i]}
+		var g := {"hareket": Vector2.ZERO, "etkiles": false, "ye": false, "uret": _bekleyen_uret[i], "yer": _bekleyen_yer[i]}
 		_bekleyen_uret[i] = ""
+		_bekleyen_yer[i] = Dunya.YERSIZ
 		if arayuz.panel_oyuncu != i:
 			var h := Vector2(float(_basili(s["sag"])) - float(_basili(s["sol"])), float(_basili(s["asagi"])) - float(_basili(s["yukari"])))
 			g["hareket"] = h.normalized() if h.length() > 0.0 else h
-			g["etkiles"] = _basili(s["etkiles"])
+			g["etkiles"] = _basili(s["etkiles"]) and arayuz.yerlesen[i] == ""
 		g["ye"] = _yeni_basildi(s["ye"])
 		sonuc.append(g)
 	return sonuc
@@ -272,6 +335,18 @@ func _process(dt: float) -> void:
 func _gorunum_guncelle(dt: float) -> void:
 	if dunya == null:
 		return
+	ses.muzik_guncelle(dunya.gece() and mod != "son", dt, 0.55 if mod == "duraklat" else 1.0)
+	sahne.hayalet = []
+	if mod in ["oyun", "duraklat"]:
+		for i in dunya.oyuncular.size():
+			var id: String = arayuz.yerlesen[i]
+			if id == "":
+				continue
+			if dunya.oyuncular[i]["baygin"] or not dunya.malzeme_var(dunya.tarif(id)):
+				arayuz.yerlesen[i] = ""
+				continue
+			var hp := _kurulum_noktasi(i)
+			sahne.hayalet.append({"tur": id, "p": hp, "uygun": dunya.uretim_engeli(i, id, hp) == "", "oyuncu": i})
 	_sarsinti = maxf(0.0, _sarsinti - dt * 2.5)
 	sahne.kamera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _sarsinti * 14.0
 	var koyu := dunya.karanlik() * 0.86
@@ -283,6 +358,11 @@ func _gorunum_guncelle(dt: float) -> void:
 			if y["tur"] == "ates" and float(y["yakit"]) > 0.0:
 				var titre: float = 1.0 + sin(Time.get_ticks_msec() * 0.011 + y["id"]) * 0.04
 				isiklar.append(Vector3((ct * (y["p"] as Vector2)).x, (ct * (y["p"] as Vector2)).y, Veri.ATES_SICAKLIK_R * 1.25 * z * titre))
+			elif y["tur"] == "isaret" and float(y["yakit"]) > 0.0:
+				isiklar.push_front(Vector3((ct * (y["p"] as Vector2)).x, (ct * (y["p"] as Vector2)).y, 460.0 * z))
+		if dunya.gemi_var():
+			var gp: Vector2 = ct * dunya.gemi_konum()
+			isiklar.push_front(Vector3(gp.x, gp.y, 190.0 * z))
 		for o: Dictionary in dunya.oyuncular:
 			var sp: Vector2 = ct * (o["p"] as Vector2)
 			isiklar.append(Vector3(sp.x, sp.y, (150.0 if o["mesale"] else 72.0) * z))
@@ -352,10 +432,27 @@ func _olaylari_isle() -> void:
 					arayuz.bildir("Fırtına geliyor: gece ateşi bol yakıt ister.", Renk.ATES)
 				elif o["hava"] == "sicak":
 					arayuz.bildir("Kavurucu sıcak: su çabuk biter.", Renk.ATES)
+				if dunya.gemi_gunu():
+					arayuz.bildir("Ufukta duman var: bu gece bir gemi geçecek.", Renk.ALTIN)
 				_kaydet()
 			"gece":
 				ses.cal("gece")
 				arayuz.bildir("Gece çöktü. Ateş ısıtır ama ışığı yengeçleri çeker.", Renk.SUSUZ)
+			"gemi":
+				arayuz.bildir("Ufukta bir gemi! " + ("İşaret ateşini yak." if not dunya.isaret().is_empty() else "Tepede işaret ateşi olsaydı görürdü."), Renk.ALTIN)
+			"gemi_gitti":
+				arayuz.bildir("Gemi uzaklaştı. İki gece sonra yine geçer.", Renk.SUSUZ)
+			"isaret_yandi":
+				ses.cal("kapi", 0.8)
+				sahne.parcacik(p, Renk.ALTIN, 24, 220.0)
+				arayuz.bildir("İşaret yandı! Işık domuzları da çekiyor.", Renk.ATES)
+			"isaret_devrildi":
+				ses.cal("hasar", 0.8)
+				_sarsinti = maxf(_sarsinti, 0.5)
+				sahne.parcacik(p, Renk.ATES, 18, 230.0)
+				arayuz.bildir("Domuz ateşi dağıttı!", Renk.TEHLIKE)
+			"isaret_sondu":
+				arayuz.bildir("İşaret söndü! Kütük at.", Renk.TEHLIKE)
 			"mesale_yandi":
 				arayuz.bildir("Meşale yandı.", Renk.ALTIN)
 			"ates_sondu":
@@ -399,7 +496,7 @@ func _bitir() -> void:
 	if int(s["bayilma"]) == 0:
 		derece += ", hiç bayılmadan"
 	arayuz.bitis({"gun": g, "dakika": int(dunya.t / 60.0), "toplanan": s["toplanan"], "uretilen": s["uretilen"],
-		"avlanan": s["avlanan"], "bayilma": s["bayilma"], "derece": derece, "oyuncu": oyuncu_sayisi})
+		"avlanan": s["avlanan"], "bayilma": s["bayilma"], "derece": derece, "yol": dunya.kacis_yolu, "oyuncu": oyuncu_sayisi})
 
 
 # ---------------------------------------------------------------- kayıt
@@ -426,6 +523,7 @@ func _kayit_yukle() -> bool:
 func _ayar_kaydet() -> void:
 	var c := ConfigFile.new()
 	c.set_value("ayar", "ses", ses.acik)
+	c.set_value("ayar", "muzik", ses.muzik_acik)
 	c.set_value("ayar", "zorluk", zorluk)
 	c.save("user://issiz_ayar.cfg")
 
@@ -434,10 +532,12 @@ func _ayar_yukle() -> void:
 	var c := ConfigFile.new()
 	if c.load("user://issiz_ayar.cfg") == OK:
 		ses.acik = bool(c.get_value("ayar", "ses", true))
+		ses.muzik_acik = bool(c.get_value("ayar", "muzik", true))
 		zorluk = str(c.get_value("ayar", "zorluk", "normal"))
 		if not Veri.ZORLUKLAR.has(zorluk):
 			zorluk = "normal"
 	arayuz.ses_acik = ses.acik
+	arayuz.muzik_acik = ses.muzik_acik
 	arayuz.zorluk = zorluk
 
 
@@ -455,6 +555,7 @@ func _otomatik_baslat() -> void:
 	_oto = true
 	for i in n:
 		_botlar.append(Bot.new(0.85, 0.9, 11 + i, i))
+		_botlar[i].yol = _args.get("yol", "sal")
 	var hedef := float(_args.get("sn", "20"))
 	while dunya.t < hedef and not dunya.bitti:
 		var g: Array = []
@@ -462,6 +563,7 @@ func _otomatik_baslat() -> void:
 			g.append(b.girdi(dunya, 0.1))
 		dunya.adim(0.1, g)
 	dunya.olaylar = []
+	_oto = not _args.has("elle") # --elle: bot buraya kadar oynar, sonrası klavyeyle
 	sahne.kur(dunya)
 	arayuz._bildirim = []
 	if _args.has("panel"):

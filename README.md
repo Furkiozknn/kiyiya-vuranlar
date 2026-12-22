@@ -1,9 +1,9 @@
 # Kıyıya Vuranlar
 
-Gemi battı, kumsala vurdun. Dal ve taş topla, alet yap, geceyi atlat, adayı keşfet ve bir sal kurup kaç.
+Gemi battı, kumsala vurdun. Dal ve taş topla, alet yap, geceyi atlat, adayı keşfet; sal kurup kaç ya da tepede işaret ateşi yakıp geçen gemiyi çağır.
 Tek kişi ya da aynı ekranda iki kişi oynanır; bir oyun 20-30 dakika sürer.
 
-A short island survival game for the browser: gather, craft, survive the nights and build a raft to escape.
+A short island survival game for the browser: gather, craft, survive the nights, then escape by raft or light a signal fire for a passing ship.
 Solo or two players on one screen. Made with Godot 4.7.
 
 **Oyna / Play:** https://furkiozknn.github.io/kiyiya-vuranlar/ · [itch.io](https://furkiozknn.itch.io/kiyiya-vuranlar)
@@ -21,16 +21,19 @@ Solo or two players on one screen. Made with Godot 4.7.
 | Duraklat | Esc | Esc |
 
 Üretim panelinde W/S ile seç, E ile yap; fareyle de tıklanır.
+Yapılar için yer seçersin: yürüyerek ya da fareyle taşı, E ya da tıklamayla kur, Q ya da Esc ile vazgeç.
 
 ## Özellikler
 
-- Üç bölge (kumsal, orman, tepe), 15 tarif, gece-gündüz, hava ve fırtına
+- Üç bölge (kumsal, orman, tepe), 16 tarif, gece-gündüz, hava ve fırtına
+- İki kaçış yolu: sal, ya da zirvede işaret ateşi. Gemi üçüncü günden sonra günaşırı gece geçer; ateşi kütükle besle, ışığa gelen domuzları uzak tut
 - Gece soğuğu, gece saldıran yengeçler, önce uyarıp sonra hücum eden yaban domuzları
 - "Sıradaki" kartı her an ne yapılacağını ve eksik malzemeyi gösterir
 - Bayılınca oyun bitmez: ertesi sabah uyanırsın, çantanın bir kısmı gider (Rahat'ta hiç, Normal'de yarısı, Zor'da dörtte üçü)
 - Üç zorluk: Rahat, Normal, Zor. Açlık, su, soğuk, hayvan hasarı ve hayvan sayısı buna göre değişir
 - İki kişi aynı ekranda: ortak çanta, paylaşılan kamera, bayılan arkadaşı kaldırma
-- İlerleme tarayıcıda saklanır; bütün görseller ve sesler kodla üretilir
+- İlerleme tarayıcıda saklanır; görseller ve ses efektleri kodla üretilir
+- Gündüz ve gece müziği: Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0
 
 ## Yerelde çalıştırma
 
@@ -48,12 +51,13 @@ Mantık testleri: `godot --headless --path . -s res://testler/calistir.gd`
 
 ## Bilinen eksikler
 
-Prototip. Tek ada ve tek kaçış yolu var, müzik yok, çevrimiçi oyun yok. Gerçek oyuncuyla ve telefonda denenmedi.
+Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla ve telefonda denenmedi.
 
 ## Sürüm
 
 - `v0.1.0`: ilk oynanabilir prototip.
 - `v0.2.0`: Rahat / Normal / Zor zorluk seçimi (açlık, soğuk, hayvanlar ve bayılma kaybı buna göre değişir).
+- `v0.3.0`: ikinci kaçış yolu (işaret ateşi ve geçen gemi), yapı yeri seçme, gündüz/gece müziği.
 
 ## Lisans
 
