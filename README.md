@@ -51,13 +51,14 @@ Mantık testleri: `godot --headless --path . -s res://testler/calistir.gd`
 
 ## Bilinen eksikler
 
-Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla ve telefonda denenmedi.
+Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefonda ekran tuşları var; yalnız telefon benzetiminde denendi.
 
 ## Sürüm
 
 - `v0.1.0`: ilk oynanabilir prototip.
 - `v0.2.0`: Rahat / Normal / Zor zorluk seçimi (açlık, soğuk, hayvanlar ve bayılma kaybı buna göre değişir).
 - `v0.3.0`: ikinci kaçış yolu (işaret ateşi ve geçen gemi), yapı yeri seçme, gündüz/gece müziği.
+- `v0.4.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
 
 ## Lisans
 

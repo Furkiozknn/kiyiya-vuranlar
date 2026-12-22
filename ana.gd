@@ -23,6 +23,9 @@ var _oto := false
 var _kayit_t := 0.0
 
 
+var dokun: CanvasLayer # telefon tuşları
+
+
 func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var k := a.trim_prefix("--").split("=", true, 1)
@@ -40,6 +43,10 @@ func _ready() -> void:
 	arayuz.web = OS.has_feature("web")
 	ses = preload("res://gorunum/ses.gd").new()
 	add_child(ses)
+	dokun = preload("res://gorunum/dokunmatik.gd").new()
+	dokun.duzen = _dokun_duzen
+	dokun.durak_yeri = Vector2.ZERO # göstergede zaten var
+	add_child(dokun)
 	_ayar_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -266,6 +273,17 @@ func _tus_eylemi(k: int) -> void:
 			arayuz.panel_sec(1)
 		elif k in [KEY_ENTER, KEY_KP_ENTER]:
 			arayuz.panel_onayla()
+
+
+## Telefonda ekranda görünecek tuşlar.
+func _dokun_duzen() -> Array:
+	if mod != "oyun" or _oto:
+		return []
+	if arayuz.yerlesen[0] != "":
+		return [{"ad": "Kur", "tus": KEY_E}, {"ad": "Vazgeç", "tus": KEY_Q}]
+	if arayuz.panel_oyuncu == 0:
+		return [{"ad": "Yap", "tus": KEY_E}, {"ad": "Kapat", "tus": KEY_Q}]
+	return [{"ad": "Kullan", "tus": KEY_E}, {"ad": "Üret", "tus": KEY_Q}, {"ad": "Ye", "tus": KEY_F}]
 
 
 func _basili(kodlar: Array) -> bool:
