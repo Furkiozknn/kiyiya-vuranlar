@@ -1,5 +1,7 @@
 # Kıyıya Vuranlar
 
+*English:* free browser game, [play it here](https://furkiozknn.github.io/kiyiya-vuranlar/). The menu has a Türkçe/English button.
+
 Gemi battı, kumsala vurdun. Dal ve taş topla, alet yap, geceyi atlat, adayı keşfet; sal kurup kaç ya da tepede işaret ateşi yakıp geçen gemiyi çağır.
 Tek kişi ya da aynı ekranda iki kişi oynanır; bir oyun 20-30 dakika sürer.
 
@@ -59,6 +61,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.2.0`: Rahat / Normal / Zor zorluk seçimi (açlık, soğuk, hayvanlar ve bayılma kaybı buna göre değişir).
 - `v0.3.0`: ikinci kaçış yolu (işaret ateşi ve geçen gemi), yapı yeri seçme, gündüz/gece müziği.
 - `v0.4.0`: telefon ve tablette ekran tuşları (yön çubuğu, düğmeler, duraklatma).
+- `v0.5.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 
 ## Lisans
 

@@ -257,8 +257,8 @@ func _katman_ciz() -> void:
 	for y: Dictionary in _yazilar:
 		var renk: Color = y["renk"]
 		var al := clampf(float(y["omur"]) * 1.6, 0.0, 1.0)
-		c.draw_string_outline(f, y["p"] + Vector2(-60, 0), y["metin"], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 4, Color(Renk.MUREKKEP, al))
-		c.draw_string(f, y["p"] + Vector2(-60, 0), y["metin"], HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(renk, al))
+		c.draw_string_outline(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 4, Color(Renk.MUREKKEP, al))
+		c.draw_string(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(renk, al))
 
 
 func _kapali(parcalar: Array) -> PackedVector2Array:

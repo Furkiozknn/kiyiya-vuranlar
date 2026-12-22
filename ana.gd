@@ -24,6 +24,7 @@ var _kayit_t := 0.0
 
 
 var dokun: CanvasLayer # telefon tuşları
+var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
 
 
 func _ready() -> void:
@@ -47,6 +48,11 @@ func _ready() -> void:
 	dokun.duzen = _dokun_duzen
 	dokun.durak_yeri = Vector2.ZERO # göstergede zaten var
 	add_child(dokun)
+	ortak = preload("res://gorunum/ortak.gd").new()
+	ortak.adres = "https://furkiozknn.github.io/kiyiya-vuranlar/"
+	ortak.menude = func() -> bool: return arayuz.mod in ["menu", "nasil", "duraklat"]
+	ortak.paylas = _paylas_metni
+	add_child(ortak)
 	_ayar_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -274,6 +280,10 @@ func _tus_eylemi(k: int) -> void:
 		elif k in [KEY_ENTER, KEY_KP_ENTER]:
 			arayuz.panel_onayla()
 
+
+## Oyun sonunda paylaşılacak cümle.
+func _paylas_metni() -> String:
+	return "Kıyıya Vuranlar'da adadan %d. günde kaçtım. Sen kaç günde kurtulursun?" % dunya.gun() if mod == "son" and not _oto else ""
 
 ## Telefonda ekranda görünecek tuşlar.
 func _dokun_duzen() -> Array:
