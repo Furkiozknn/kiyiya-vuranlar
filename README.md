@@ -67,6 +67,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.6.0`: ikinci ada: Duman Adası. Kara kum, az palmiye, çok domuz; buhar bacaları gece ısıtır. Her adanın en hızlı kurtuluş rekoru ayrı.
 - `v0.6.1`: İngilizcede alet isteyen işlerin ipucu yarı Türkçe kalmıyor.
 - `v0.6.2`: tablette akıcılık: ada, nesneler ve hayvanlar toplu çiziliyor, yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Üretim listesi açıkken can, açlık ve su görünür kalır, duraklatınca düğmeler görev kartını örtmez. Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
+- `v0.6.3`: Android geri tuşu oyun başlar başlamaz da duraklatır, sayfadan çıkarmaz.
 
 ## Lisans
 
