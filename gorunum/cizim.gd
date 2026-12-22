@@ -1,13 +1,14 @@
 class_name Cizim
+## c: CanvasItem ya da aynı draw_* işlevlerini toplayan kayit.gd.
 ## Nesne, hayvan, yapı ve karakter çizimleri. Kâğıt kesiği dili: önce ofsetli gölge, sonra düz katmanlar,
 ## en üstte ince açık vurgu. Ölçek s ile küçültülebilir (arayüz simgeleri için).
 
 
-static func golge_daire(c: CanvasItem, p: Vector2, r: float, s: float = 1.0) -> void:
+static func golge_daire(c, p: Vector2, r: float, s: float = 1.0) -> void:
 	c.draw_circle(p + Renk.GOLGE_OFSET * s, r, Renk.GOLGE)
 
 
-static func golge_poligon(c: CanvasItem, pts: PackedVector2Array, s: float = 1.0) -> void:
+static func golge_poligon(c, pts: PackedVector2Array, s: float = 1.0) -> void:
 	var g := PackedVector2Array()
 	for q in pts:
 		g.append(q + Renk.GOLGE_OFSET * s)
@@ -23,7 +24,7 @@ static func cokgen(merkez: Vector2, r: float, n: int, aci: float = 0.0, puruz: f
 	return pts
 
 
-static func nesne(c: CanvasItem, n: Dictionary, zaman: float, s: float = 1.0) -> void:
+static func nesne(c, n: Dictionary, zaman: float, s: float = 1.0) -> void:
 	var p: Vector2 = n["p"]
 	var tohum: int = int(n["id"])
 	var dolu: bool = n["dolu"]
@@ -61,7 +62,7 @@ static func nesne(c: CanvasItem, n: Dictionary, zaman: float, s: float = 1.0) ->
 			kaya(c, p + Vector2(22, 10) * s, tohum + 3, 18.0 * s, s)
 
 
-static func dal(c: CanvasItem, p: Vector2, t: int, s: float = 1.0) -> void:
+static func dal(c, p: Vector2, t: int, s: float = 1.0) -> void:
 	var a := t * 0.9
 	var d := Vector2(cos(a), sin(a) * 0.5) * 14.0 * s
 	c.draw_line(p - d + Renk.GOLGE_OFSET * s * 0.5, p + d + Renk.GOLGE_OFSET * s * 0.5, Renk.GOLGE, 5.0 * s)
@@ -70,14 +71,14 @@ static func dal(c: CanvasItem, p: Vector2, t: int, s: float = 1.0) -> void:
 	c.draw_line(p - d * 0.9, p + d * 0.6, Renk.TAHTA, 1.5 * s)
 
 
-static func tas(c: CanvasItem, p: Vector2, t: int, s: float = 1.0) -> void:
+static func tas(c, p: Vector2, t: int, s: float = 1.0) -> void:
 	var pts := cokgen(p, 9.0 * s, 7, t * 0.4, 0.18, t)
 	golge_poligon(c, pts, s * 0.6)
 	c.draw_colored_polygon(pts, Renk.KAYA)
 	c.draw_colored_polygon(cokgen(p + Vector2(-2, -2) * s, 5.0 * s, 6, t, 0.15, t), Renk.KAYA.lightened(0.25))
 
 
-static func kaya(c: CanvasItem, p: Vector2, t: int, r: float, s: float = 1.0) -> void:
+static func kaya(c, p: Vector2, t: int, r: float, s: float = 1.0) -> void:
 	var pts := cokgen(p, r, 8, t * 0.3, 0.16, t)
 	golge_poligon(c, pts, s * 1.3)
 	c.draw_colored_polygon(pts, Renk.KAYA_KOYU)
@@ -86,7 +87,7 @@ static func kaya(c: CanvasItem, p: Vector2, t: int, r: float, s: float = 1.0) ->
 
 
 ## Buhar bacası: kızgın ağızlı kaya öbeği, yükselen buhar ve ısıttığı halka.
-static func baca(c: CanvasItem, p: Vector2, t: int, zaman: float, s: float = 1.0) -> void:
+static func baca(c, p: Vector2, t: int, zaman: float, s: float = 1.0) -> void:
 	if s >= 1.0:
 		c.draw_circle(p, Veri.BACA_R, Color(Renk.ATES, 0.05 + 0.02 * sin(zaman * 1.6 + t)))
 		c.draw_arc(p, Veri.BACA_R, 0, TAU, 40, Color(Renk.ATES, 0.22), 2.0, true)
@@ -100,7 +101,7 @@ static func baca(c: CanvasItem, p: Vector2, t: int, zaman: float, s: float = 1.0
 		c.draw_circle(p + Vector2(sin(u * 5.0 + k + t) * 9.0, -8.0 - u * 62.0) * s, (6.0 + u * 13.0) * s, Color(Renk.KAGIT, 0.34 * (1.0 - u)))
 
 
-static func palmiye(c: CanvasItem, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0) -> void:
+static func palmiye(c, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0) -> void:
 	var egim := Vector2(sin(t * 1.3) * 18.0, -46.0) * s
 	var tepe := p + egim
 	c.draw_set_transform(p + Vector2(egim.x + 14, egim.y * 0.25 + 10) * s, 0.0, Vector2(1.0, 0.55))
@@ -122,7 +123,7 @@ static func palmiye(c: CanvasItem, p: Vector2, t: int, dolu: bool, zaman: float,
 			c.draw_circle(tepe + Vector2(cos(i * 2.1), sin(i * 2.1)) * 6.0 * s, 4.5 * s, Renk.GOVDE.darkened(0.2))
 
 
-static func cali(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
+static func cali(c, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
 	var r := (13.0 if dolu else 8.0) * s
 	golge_daire(c, p, r * 1.1, s * 0.6)
 	c.draw_circle(p + Vector2(-r * 0.5, 0), r * 0.8, Renk.ORMAN)
@@ -131,7 +132,7 @@ static func cali(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float = 1.0) 
 	c.draw_circle(p + Vector2(-r * 0.2, -r * 0.65), r * 0.35, Renk.YAPRAK_ACIK)
 
 
-static func sarmasik(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
+static func sarmasik(c, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
 	var renk := Renk.ORMAN_KOYU if dolu else Renk.ORMAN_KOYU.lerp(Renk.KUM_KOYU, 0.5)
 	var onceki := p + Vector2(-16, 4) * s
 	for i in 7:
@@ -142,7 +143,7 @@ static func sarmasik(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float = 1
 		onceki = q
 
 
-static func meyve_cali(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
+static func meyve_cali(c, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
 	cali(c, p, t, true, s)
 	if dolu:
 		for i in 5:
@@ -151,7 +152,7 @@ static func meyve_cali(c: CanvasItem, p: Vector2, t: int, dolu: bool, s: float =
 			c.draw_circle(q + Vector2(-1, -1) * s, 1.1 * s, Color(1, 1, 1, 0.6))
 
 
-static func agac(c: CanvasItem, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0) -> void:
+static func agac(c, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0) -> void:
 	if not dolu:
 		golge_daire(c, p, 11.0 * s, s * 0.5)
 		c.draw_circle(p, 10.0 * s, Renk.GOVDE)
@@ -169,14 +170,14 @@ static func agac(c: CanvasItem, p: Vector2, t: int, dolu: bool, zaman: float, s:
 	c.draw_colored_polygon(cokgen(tepe + Vector2(-r * 0.2, -r * 0.3) + salin * 1.4, r * 0.42, 8, t, 0.1, t + 2), Renk.CIMEN)
 
 
-static func cakmak(c: CanvasItem, p: Vector2, t: int, s: float = 1.0) -> void:
+static func cakmak(c, p: Vector2, t: int, s: float = 1.0) -> void:
 	var pts := PackedVector2Array([p + Vector2(-8, 4) * s, p + Vector2(-2, -9) * s, p + Vector2(7, -3) * s, p + Vector2(5, 6) * s])
 	golge_poligon(c, pts, s * 0.5)
 	c.draw_colored_polygon(pts, Color("3d4a63"))
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-2, -9) * s, p + Vector2(7, -3) * s, p + Vector2(1, -2) * s]), Color("7f93b8"))
 
 
-static func yuva(c: CanvasItem, p: Vector2, dolu: bool, s: float = 1.0) -> void:
+static func yuva(c, p: Vector2, dolu: bool, s: float = 1.0) -> void:
 	golge_daire(c, p, 12.0 * s, s * 0.5)
 	c.draw_circle(p, 12.0 * s, Renk.TAHTA.darkened(0.2))
 	c.draw_circle(p, 8.0 * s, Renk.GOVDE.darkened(0.3))
@@ -185,7 +186,7 @@ static func yuva(c: CanvasItem, p: Vector2, dolu: bool, s: float = 1.0) -> void:
 		c.draw_circle(p + Vector2(3, 1) * s, 3.6 * s, Color("e8ecd8"))
 
 
-static func sik_sarmasik(c: CanvasItem, p: Vector2, acik: bool, zaman: float) -> void:
+static func sik_sarmasik(c, p: Vector2, acik: bool, zaman: float) -> void:
 	if acik:
 		for i in 6:
 			var q := p + Vector2(-50 + i * 20, 20 + sin(i) * 8)
@@ -205,7 +206,7 @@ static func sik_sarmasik(c: CanvasItem, p: Vector2, acik: bool, zaman: float) ->
 		c.draw_arc(p + Vector2(cos(a) * 26.0, sin(a) * 10.0 - 6.0), 14.0, a, a + 2.4, 8, Renk.YAPRAK_ACIK, 2.0)
 
 
-static func sandik(c: CanvasItem, p: Vector2, acik: bool, s: float = 1.0) -> void:
+static func sandik(c, p: Vector2, acik: bool, s: float = 1.0) -> void:
 	var r := Rect2(p + Vector2(-16, -10) * s, Vector2(32, 20) * s)
 	c.draw_rect(Rect2(r.position + Renk.GOLGE_OFSET * s, r.size), Renk.GOLGE)
 	c.draw_rect(r, Renk.TAHTA)
@@ -218,7 +219,7 @@ static func sandik(c: CanvasItem, p: Vector2, acik: bool, s: float = 1.0) -> voi
 
 # ---------------------------------------------------------------- hayvanlar
 
-static func hayvan(c: CanvasItem, h: Dictionary, zaman: float, gece: bool) -> void:
+static func hayvan(c, h: Dictionary, zaman: float, gece: bool) -> void:
 	if h["durum"] == "olu":
 		return
 	var p: Vector2 = h["p"]
@@ -231,7 +232,7 @@ static func hayvan(c: CanvasItem, h: Dictionary, zaman: float, gece: bool) -> vo
 		domuz(c, p, yon, zaman, h["durum"], float(h["t"]))
 
 
-static func yengec(c: CanvasItem, p: Vector2, yon: Vector2, z: float, kizgin: bool) -> void:
+static func yengec(c, p: Vector2, yon: Vector2, z: float, kizgin: bool) -> void:
 	golge_daire(c, p, 11.0, 0.6)
 	var renk := Color("e2603c")
 	for i in 3:
@@ -246,7 +247,7 @@ static func yengec(c: CanvasItem, p: Vector2, yon: Vector2, z: float, kizgin: bo
 	c.draw_circle(p + Vector2(3, -6), 2.0, goz)
 
 
-static func domuz(c: CanvasItem, p: Vector2, yon: Vector2, z: float, durum: String, t: float) -> void:
+static func domuz(c, p: Vector2, yon: Vector2, z: float, durum: String, t: float) -> void:
 	var sag := yon.x >= 0.0
 	var k := 1.0 if sag else -1.0
 	var titre := Vector2.ZERO
@@ -277,7 +278,7 @@ static func domuz(c: CanvasItem, p: Vector2, yon: Vector2, z: float, durum: Stri
 
 # ---------------------------------------------------------------- yapılar
 
-static func yapi(c: CanvasItem, y: Dictionary, zaman: float) -> void:
+static func yapi(c, y: Dictionary, zaman: float) -> void:
 	var p: Vector2 = y["p"]
 	match y["tur"]:
 		"ates":
@@ -293,7 +294,7 @@ static func yapi(c: CanvasItem, y: Dictionary, zaman: float) -> void:
 
 
 ## İşaret ateşi: çatılmış kütük kule; yanınca alev ve göğe uzayan duman.
-static func isaret(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:
+static func isaret(c, p: Vector2, yakit: float, z: float) -> void:
 	golge_daire(c, p, 26.0, 1.0)
 	for i in 4:
 		var y := 8.0 - i * 9.0
@@ -317,7 +318,7 @@ static func isaret(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:
 
 
 ## Gece açıktan geçen gemi: kâğıt gövde, ışıklı pencereler.
-static func gemi(c: CanvasItem, p: Vector2, z: float, gordu: float) -> void:
+static func gemi(c, p: Vector2, z: float, gordu: float) -> void:
 	var q := p + Vector2(0, sin(z * 1.4) * 3.0)
 	c.draw_colored_polygon(PackedVector2Array([q + Vector2(-84, 14), q + Vector2(84, 14), q + Vector2(70, 26), q + Vector2(-70, 26)]), Color(Renk.KOPUK, 0.25))
 	c.draw_colored_polygon(PackedVector2Array([q + Vector2(-78, -12), q + Vector2(82, -12), q + Vector2(64, 16), q + Vector2(-66, 16)]), Color("3b3350"))
@@ -333,7 +334,7 @@ static func gemi(c: CanvasItem, p: Vector2, z: float, gordu: float) -> void:
 
 
 ## Taş halka: işaret ateşinin yeri.
-static func tas_halka(c: CanvasItem, p: Vector2) -> void:
+static func tas_halka(c, p: Vector2) -> void:
 	for i in 10:
 		var a := TAU * i / 10.0
 		var q := p + Vector2(cos(a) * 40.0, sin(a) * 26.0)
@@ -341,7 +342,7 @@ static func tas_halka(c: CanvasItem, p: Vector2) -> void:
 		c.draw_circle(q, 6.5, Renk.KAGIT_KOYU if i % 2 else Renk.KAYA)
 
 
-static func ates(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:
+static func ates(c, p: Vector2, yakit: float, z: float) -> void:
 	for i in 8:
 		var a := TAU * i / 8.0
 		var q := p + Vector2(cos(a) * 16.0, sin(a) * 10.0)
@@ -362,7 +363,7 @@ static func ates(c: CanvasItem, p: Vector2, yakit: float, z: float) -> void:
 		c.draw_colored_polygon(alev, renk)
 
 
-static func su_kabi(c: CanvasItem, p: Vector2, su: int) -> void:
+static func su_kabi(c, p: Vector2, su: int) -> void:
 	for k in [-1, 1]:
 		c.draw_line(p + Vector2(k * 12, 10), p + Vector2(k * 8, -12), Renk.GOVDE, 3.0)
 	golge_daire(c, p, 14.0, 0.5)
@@ -373,7 +374,7 @@ static func su_kabi(c: CanvasItem, p: Vector2, su: int) -> void:
 		c.draw_colored_polygon(cokgen(p + Vector2(0, -9), 10.0 * oran, 10, 0.0, 0.0), Renk.SU)
 
 
-static func barinak(c: CanvasItem, p: Vector2) -> void:
+static func barinak(c, p: Vector2) -> void:
 	var cati := PackedVector2Array([p + Vector2(-46, 18), p + Vector2(0, -36), p + Vector2(46, 18)])
 	golge_poligon(c, cati, 1.6)
 	c.draw_colored_polygon(cati, Renk.TAHTA.darkened(0.15))
@@ -385,7 +386,7 @@ static func barinak(c: CanvasItem, p: Vector2) -> void:
 	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, 18), p + Vector2(0, -4), p + Vector2(12, 18)]), Renk.MUREKKEP.lightened(0.1))
 
 
-static func merdiven(c: CanvasItem, p: Vector2) -> void:
+static func merdiven(c, p: Vector2) -> void:
 	for k in [-1, 1]:
 		c.draw_line(p + Vector2(k * 10, -50), p + Vector2(k * 10, 30), Renk.TAHTA, 3.0)
 	for i in 7:
@@ -394,7 +395,7 @@ static func merdiven(c: CanvasItem, p: Vector2) -> void:
 
 # ---------------------------------------------------------------- karakter
 
-static func oyuncu(c: CanvasItem, o: Dictionary, i: int, zaman: float, is_oran: float) -> void:
+static func oyuncu(c, o: Dictionary, i: int, zaman: float, is_oran: float) -> void:
 	var p: Vector2 = o["p"]
 	var renk: Color = Renk.OYUNCU[i % 2]
 	if o["baygin"]:
@@ -435,7 +436,7 @@ static func oyuncu(c: CanvasItem, o: Dictionary, i: int, zaman: float, is_oran: 
 
 # ---------------------------------------------------------------- arayüz simgeleri
 
-static func esya_simge(c: CanvasItem, e: String, p: Vector2, s: float) -> void:
+static func esya_simge(c, e: String, p: Vector2, s: float) -> void:
 	match e:
 		"dal":
 			dal(c, p, 2, s)
@@ -491,7 +492,7 @@ static func esya_simge(c: CanvasItem, e: String, p: Vector2, s: float) -> void:
 			c.draw_circle(p, 6.0 * s, Renk.YAZI_SOLUK)
 
 
-static func alet_simge(c: CanvasItem, a: String, p: Vector2, s: float) -> void:
+static func alet_simge(c, a: String, p: Vector2, s: float) -> void:
 	match a:
 		"bicak":
 			c.draw_line(p + Vector2(-8, 8) * s, p + Vector2(-2, 2) * s, Renk.GOVDE, 4.0 * s)

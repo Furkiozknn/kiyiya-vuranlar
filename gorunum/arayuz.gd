@@ -4,6 +4,8 @@ extends Control
 
 signal istek(eylem: String, veri: Variant)
 
+const Kayit := preload("kayit.gd")
+var _simgeler := {}
 var mod := "menu" # menu, nasil, oyun, duraklat, son
 var dunya: Dunya
 var kayit_var := false
@@ -359,7 +361,7 @@ func _oyuncu_karti(p: Vector2, i: int) -> void:
 		return
 	if o["mesale"]:
 		draw_set_transform(p + Vector2(240, 20), 0.0, Vector2(0.9, 0.9))
-		Cizim.esya_simge(self, "mesale", Vector2.ZERO, 1.0)
+		_simge("esya_simge", "mesale")
 		draw_set_transform(Vector2.ZERO)
 	var alanlar := [["can", Renk.CAN], ["tok", Renk.TOK], ["su", Renk.SUSUZ]]
 	for k in 3:
@@ -378,6 +380,19 @@ func _oyuncu_karti(p: Vector2, i: int) -> void:
 		draw_rect(Rect2(bx + 20, by + 5, 54, 14), Color(0, 0, 0, 0.4))
 		draw_rect(Rect2(bx + 20, by + 5, 54 * clampf(g / 100.0, 0.0, 1.0), 14), renk)
 		_yazi(Vector2(bx + 20, by + 34), str(int(deger)), 14, Renk.TEHLIKE if dusuk else Renk.YAZI_SOLUK, 54, HORIZONTAL_ALIGNMENT_CENTER)
+
+
+## Eşya ve alet simgeleri: ağı bir kez kurulur (bkz. kayit.gd).
+func _simge(islev: String, ad: String) -> void:
+	var k := islev + ad
+	if not _simgeler.has(k):
+		var c := Kayit.new()
+		if islev == "alet_simge":
+			Cizim.alet_simge(c, ad, Vector2.ZERO, 1.0)
+		else:
+			Cizim.esya_simge(c, ad, Vector2.ZERO, 1.0)
+		_simgeler[k] = c.ag()
+	draw_mesh(_simgeler[k], null)
 
 
 func _simge_ihtiyac(p: Vector2, alan: String) -> void:
@@ -460,7 +475,7 @@ func _hedef_karti(e: Vector2) -> void:
 			var var_: int = int(dunya.canta.get(m, 0))
 			var gerek: int = int(tr["gerek"][m])
 			draw_set_transform(Vector2(px + 10, py), 0.0, Vector2(0.85, 0.85))
-			Cizim.esya_simge(self, m, Vector2.ZERO, 1.0)
+			_simge("esya_simge", m)
 			draw_set_transform(Vector2.ZERO)
 			_yazi(Vector2(px + 24, py + 6), "%d/%d" % [mini(var_, gerek), gerek], 16, Color("9fe07a") if var_ >= gerek else Renk.YAZI_SOLUK)
 			px += 74
@@ -480,6 +495,8 @@ func _canta(e: Vector2) -> void:
 	var s := 46.0
 	var w := ogeler.size() * s + 12
 	var x := e.x * 0.5 - w * 0.5
+	if panel_oyuncu == 0:                         # üretim listesinin altında kalmasın
+		x = maxf(x, 494.0 if d.oyuncular.size() == 1 else 766.0)
 	var y := e.y - s - 16
 	_panel(Rect2(x, y, w, s + 6))
 	for k in ogeler.size():
@@ -488,9 +505,9 @@ func _canta(e: Vector2) -> void:
 		draw_rect(Rect2(c - Vector2(s, s) * 0.5 + Vector2(3, 3), Vector2(s - 6, s - 6)), Color(1, 1, 1, 0.06) if o[0] == "esya" else Color(Renk.ALTIN, 0.18))
 		draw_set_transform(c + Vector2(0, -3), 0.0, Vector2(1.0, 1.0))
 		if o[0] == "alet":
-			Cizim.alet_simge(self, o[1], Vector2.ZERO, 1.0)
+			_simge("alet_simge", o[1])
 		else:
-			Cizim.esya_simge(self, o[1], Vector2.ZERO, 1.0)
+			_simge("esya_simge", o[1])
 		draw_set_transform(Vector2.ZERO)
 		if o[0] == "esya":
 			_yazi(c + Vector2(-20, 20), str(o[2]), 15, Renk.YAZI, 40, HORIZONTAL_ALIGNMENT_RIGHT, 4)
@@ -556,9 +573,9 @@ func _tarif_simge(id: String, tur: String, c: Vector2) -> void:
 	draw_set_transform(c, 0.0, Vector2(0.9, 0.9))
 	match tur:
 		"alet":
-			Cizim.alet_simge(self, id, Vector2.ZERO, 1.0)
+			_simge("alet_simge", id)
 		"esya", "pisir":
-			Cizim.esya_simge(self, id, Vector2.ZERO, 1.0)
+			_simge("esya_simge", id)
 		"yapi":
 			draw_set_transform(c, 0.0, Vector2(0.42, 0.42))
 			match id:
@@ -584,9 +601,11 @@ func _uretim_paneli(e: Vector2) -> void:
 	var tus: Dictionary = TUS[i]
 	var satir_h := 29.0
 	var n := Veri.TARIFLER.size()
-	var r := Rect2(14 if i == 0 else e.x - 14 - 470, 110, 470, 70 + n * satir_h + 70)
-	if r.end.y > e.y - 80:
-		r.position.y = maxf(10.0, e.y - 80 - r.size.y)
+	var r := Rect2(14 if i == 0 else e.x - 14 - 470, 104, 470, 70 + n * satir_h + 70)
+	if dunya.oyuncular.size() > 1 and i == 0:      # iki kişinin can, açlık ve su kartları açıkta kalsın
+		r.position.x = 286
+	if r.end.y > e.y - 8:
+		r.position.y = maxf(10.0, e.y - 8 - r.size.y)
 	_panel(r, Color(0.13, 0.1, 0.18, 0.95))
 	_yazi(r.position + Vector2(16, 30), "Üretim" + ("" if dunya.oyuncular.size() == 1 else " (%d. oyuncu)" % (i + 1)), 22, Renk.ALTIN)
 	_yazi(r.position + Vector2(16, 30), "%s/%s seç  %s yap  %s kapat" % [tus["yukari"], tus["asagi"], tus["etkiles"], tus["uret"]], 14, Renk.YAZI_SOLUK, r.size.x - 32, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -616,7 +635,7 @@ func _uretim_paneli(e: Vector2) -> void:
 			var var_: int = int(dunya.canta.get(m, 0))
 			var gerek: int = int(tr["gerek"][m])
 			draw_set_transform(Vector2(px + 8, satir.position.y + 14), 0.0, Vector2(0.62, 0.62))
-			Cizim.esya_simge(self, m, Vector2.ZERO, 1.0)
+			_simge("esya_simge", m)
 			draw_set_transform(Vector2.ZERO)
 			_yazi(Vector2(px + 18, satir.position.y + 20), str(gerek), 15, Color("9fe07a") if var_ >= gerek else Color("f08a7a"))
 			px += 46

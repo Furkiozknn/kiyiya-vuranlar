@@ -100,3 +100,6 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.6.1 (22.12.2026)
 - İngilizcede alet isteyen işlerin ipucu yarı Türkçe kalmıyor.
+
+## v0.6.2 (22.12.2026)
+- Tablette akıcılık: ada, nesneler ve hayvanlar toplu çiziliyor, yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Üretim listesi açıkken can, açlık ve su görünür kalır, duraklatınca düğmeler görev kartını örtmez. Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.

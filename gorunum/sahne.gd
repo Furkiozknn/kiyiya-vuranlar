@@ -11,6 +11,12 @@ var sabit_zoom := 0.0 # >0 ise kamera bu yakınlıkta kalır (tanıtım görseli
 var parcaciklar: Array = [] # {p, v, omur, renk, r}
 var hayalet: Array = [] # yeri seçilen yapı: {tur, p, uygun, oyuncu}
 var _yazilar: Array = [] # {p, metin, omur, renk}
+const Kayit := preload("kayit.gd")
+const DURGUN := ["dal", "tas", "palmiye", "cali", "sarmasik", "meyve_cali", "agac", "cakmak", "yuva", "sik_sarmasik", "sandik", "kaya", "kayalik"]
+const SALIN := {"palmiye": 1.3, "agac": 0.9}   # rüzgârda salınma hızı (Cizim'dekiyle aynı)
+var _zemin_ag: Array = []
+var _aglar := {}                                # nesne ağları: [id, dolu, açık, salınım basamağı] -> ArrayMesh
+var _kopuk := {}                                # kıyı köpüğü çizgileri: genişlik basamağı -> noktalar
 
 
 func kur(d: Dunya) -> void:
@@ -28,6 +34,8 @@ func kur(d: Dunya) -> void:
 		kamera.make_current()
 	parcaciklar = []
 	_yazilar = []
+	_aglar = {}
+	_kopuk = {}
 	zemin.queue_redraw()
 	kamera.position = d.oyuncular[0]["p"]
 	kamera.reset_smoothing()
@@ -100,7 +108,7 @@ func _kaydir(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
 	return s
 
 
-func _katman(c: CanvasItem, pts: PackedVector2Array, renk: Color, golge: float = 8.0) -> void:
+func _katman(c, pts: PackedVector2Array, renk: Color, golge: float = 8.0) -> void:
 	if pts.size() < 3:
 		return
 	if golge > 0.0:
@@ -109,7 +117,7 @@ func _katman(c: CanvasItem, pts: PackedVector2Array, renk: Color, golge: float =
 
 
 func _zemin_ciz() -> void:
-	var c := zemin
+	var c := Kayit.new()
 	var a := dunya.ada
 	c.draw_rect(Rect2(-2000, -2000, Ada.BOYUT.x + 4000, Ada.BOYUT.y + 4000), Renk.DENIZ_DERIN)
 	for k: Array in [[260.0, Renk.DENIZ], [110.0, Renk.DENIZ.lerp(Renk.SIG, 0.5)], [45.0, Renk.SIG]]:
@@ -146,15 +154,18 @@ func _zemin_ciz() -> void:
 		c.draw_colored_polygon(Cizim.cokgen(kr, 92.0, 14, 0.2, 0.12, 4), Renk.KAYA_KOYU)
 		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(0, 5), 66.0, 13, 0.5, 0.12, 6), Renk.TEHLIKE.darkened(0.25))
 		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(2, 8), 40.0, 11, 0.1, 0.14, 2), Renk.ATES)
+	_zemin_ag = [c.ag()]
+	zemin.draw_mesh(_zemin_ag[0], null)
 	# Uçurum kenarı.
-	c.draw_polyline(a.ucurum_cizgi, Renk.KAYA_KOYU, 6.0, true)
+	zemin.draw_polyline(a.ucurum_cizgi, Renk.KAYA_KOYU, 6.0, true)
 	# Dere
 	var dere := PackedVector2Array(a.dere)
 	var son: Vector2 = a.dere[a.dere.size() - 1]
 	dere.append(son + Vector2(30, 140))
-	c.draw_polyline(_kaydir(dere, Vector2(3, 5)), Renk.GOLGE, 22.0, true)
-	c.draw_polyline(dere, Renk.SU.darkened(0.15), 20.0, true)
-	c.draw_polyline(dere, Renk.SU, 12.0, true)
+	zemin.draw_polyline(_kaydir(dere, Vector2(3, 5)), Renk.GOLGE, 22.0, true)
+	zemin.draw_polyline(dere, Renk.SU.darkened(0.15), 20.0, true)
+	zemin.draw_polyline(dere, Renk.SU, 12.0, true)
+	c = Kayit.new()
 	# Kumsal ile orman arasındaki sık çalı şeridi (geçit dışında).
 	for i in range(0, 260):
 		var q := _cizgi_noktasi(a.orman_cizgi, i / 259.0)
@@ -175,6 +186,36 @@ func _zemin_ciz() -> void:
 	c.draw_colored_polygon(PackedVector2Array([s + Vector2(0, -40), s + Vector2(24, -33), s + Vector2(0, -26)]), Renk.TEHLIKE)
 	for k in 3:
 		c.draw_line(s + Vector2(-30 + k * 22, 22), s + Vector2(-14 + k * 22, 30), Renk.GOVDE, 4.0)
+	_zemin_ag.append(c.ag())
+	zemin.draw_mesh(_zemin_ag[1], null)
+
+
+## Kıyıdan uzaklık çizgisi; çeyrek piksellik basamaklarla saklanır.
+func _kopuk_cizgi(uzak: float) -> PackedVector2Array:
+	var k := roundi(uzak * 4.0)
+	if not _kopuk.has(k):
+		_kopuk[k] = _kapali(Geometry2D.offset_polygon(dunya.ada.kiyi, k * 0.25, Geometry2D.JOIN_ROUND))
+	return _kopuk[k]
+
+
+## Hareketsiz nesnenin ağı bir kez kurulur; salınanlar yarım piksellik basamaklarla.
+func _nesne_ciz(c: CanvasItem, n: Dictionary) -> void:
+	if not n["tur"] in DURGUN:
+		var k := Kayit.new()
+		Cizim.nesne(k, n, zaman)
+		k.bas(c)
+		return
+	var bas := 0
+	if SALIN.has(n["tur"]):
+		bas = roundi(sin(zaman * SALIN[n["tur"]] + int(n["id"])) * 4.0)
+	var ad := [n["id"], n["tur"], n["dolu"], n.get("acik", false), bas]
+	if not _aglar.has(ad):
+		var k := Kayit.new()
+		var kopya := n.duplicate()
+		kopya["p"] = Vector2.ZERO
+		Cizim.nesne(k, kopya, (asin(bas / 4.0) - int(n["id"])) / float(SALIN.get(n["tur"], 1.0)))
+		_aglar[ad] = k.ag()
+	c.draw_mesh(_aglar[ad], null, Transform2D(0.0, n["p"]))
 
 
 func _cizgi_noktasi(cz: PackedVector2Array, t: float) -> Vector2:
@@ -191,9 +232,11 @@ func _katman_ciz() -> void:
 	var alan := gorunur()
 	# Kıyı köpüğü: dalgayla nefes alan iki halka.
 	var nefes := 0.5 + 0.5 * sin(zaman * 1.1)
-	c.draw_polyline(_kapali(Geometry2D.offset_polygon(a.kiyi, 10.0 + nefes * 8.0, Geometry2D.JOIN_ROUND)), Color(Renk.KOPUK, 0.55 - nefes * 0.25), 3.0, true)
-	c.draw_polyline(_kapali(Geometry2D.offset_polygon(a.kiyi, 28.0 + nefes * 14.0, Geometry2D.JOIN_ROUND)), Color(Renk.KOPUK, 0.22), 2.0, true)
-	Cizim.tas_halka(c, dunya.zirve)
+	c.draw_polyline(_kopuk_cizgi(10.0 + nefes * 8.0), Color(Renk.KOPUK, 0.55 - nefes * 0.25), 3.0, true)
+	c.draw_polyline(_kopuk_cizgi(28.0 + nefes * 14.0), Color(Renk.KOPUK, 0.22), 2.0, true)
+	var kt := Kayit.new()
+	Cizim.tas_halka(kt, dunya.zirve)
+	kt.bas(c)
 	if dunya.gemi_var():
 		var gp := dunya.gemi_konum()
 		if alan.grow(120.0).has_point(gp):
@@ -217,11 +260,15 @@ func _katman_ciz() -> void:
 	for e: Array in liste:
 		match e[1]:
 			0:
-				Cizim.nesne(c, e[2], zaman)
+				_nesne_ciz(c, e[2])
 			1:
-				Cizim.yapi(c, e[2], zaman)
+				var k := Kayit.new()
+				Cizim.yapi(k, e[2], zaman)
+				k.bas(c)
 			2:
-				Cizim.hayvan(c, e[2], zaman, gc)
+				var k := Kayit.new()
+				Cizim.hayvan(k, e[2], zaman, gc)
+				k.bas(c)
 			3:
 				var i: int = e[2]
 				var o: Dictionary = dunya.oyuncular[i]
@@ -231,7 +278,9 @@ func _katman_ciz() -> void:
 					var sure: float = dunya.is_suresi(h[0], h[1]) if h[0] != "" else 0.0
 					if sure > 0.0:
 						oran = clampf(float(o["is_t"]) / sure, 0.0, 1.0)
-				Cizim.oyuncu(c, o, i, zaman, oran)
+				var k := Kayit.new()
+				Cizim.oyuncu(k, o, i, zaman, oran)
+				k.bas(c)
 	for y: Dictionary in hayalet:
 		var renk: Color = Color("9fe07a") if y["uygun"] else Renk.TEHLIKE
 		var hp: Vector2 = y["p"]

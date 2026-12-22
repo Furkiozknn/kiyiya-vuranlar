@@ -351,6 +351,7 @@ func _girdiler() -> Array:
 
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
+	ortak.kose.y = 1.0 if arayuz.mod == "duraklat" else 0.0      # duraklatınca görev kartını örtmesin
 	if mod == "menu":
 		dunya.adim(dt, [_botlar[0].girdi(dunya, dt)])
 		dunya.olaylar = []
