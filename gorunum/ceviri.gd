@@ -163,6 +163,7 @@ const TABLO := [
 	["Zaten kurulu.", "Already built."],
 	["Merdiven kurulu.", "The ladder is up."],
 	["Hazır! {} ile yap.", "Ready! Make it with {}."],
+	["{} ({} gerek)", "{} (needs: {})"],
 	["{} gerekiyor.", "{} needed."],
 	["Balık kaçtı.", "The fish got away."],
 	["Çıplak elle olmaz: mızrak gerek. Uzak dur!", "Not with bare hands: you need a spear. Keep away!"],
