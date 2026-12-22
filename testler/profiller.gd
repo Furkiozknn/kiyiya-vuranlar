@@ -37,7 +37,7 @@ func _init() -> void:
 					bot.yol = "isaret"
 				botlar.append(bot)
 			var d := Dunya.new()
-			d.kur(tohum, botlar.size(), zorluk)
+			d.kur(tohum, botlar.size(), zorluk, OS.get_environment("ADA"))
 			var son_yeni := 0.0
 			var en_bosluk := 0.0
 			var hasar := 0.0

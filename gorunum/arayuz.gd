@@ -12,6 +12,8 @@ var muzik_acik := true
 var yerlesen: Array = ["", ""] # oyuncu başına yeri seçilen yapı (tarif id)
 var fare_oynadi := false # yer seçerken fare kullanıldı mı
 var zorluk := "normal"
+var ada_turu := "palmiye"
+var rekorlar := {}
 var web := false
 var panel_oyuncu := -1
 var secili := 0
@@ -171,7 +173,7 @@ func _baslik(merkez: Vector2, boy: int) -> void:
 func _menu(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.12))
 	var x := e.x * 0.5
-	_panel(Rect2(x - 230, 236, 460, 326 + (66 if kayit_var else 0) - (0 if not web else 56)), Color(0.165, 0.13, 0.21, 0.55))
+	_panel(Rect2(x - 230, 236, 460, 354 + (66 if kayit_var else 0) - (0 if not web else 56)), Color(0.165, 0.13, 0.21, 0.55))
 	_baslik(Vector2(x, 150), 72)
 	_yazi(Vector2(x - 400, 196), "Gemi battı. Sal kur ya da geçen gemiyi çağır.", 22, Renk.KAGIT, 800, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	var y := 250.0
@@ -186,8 +188,15 @@ func _menu(e: Vector2) -> void:
 	_dugme(Rect2(x - w * 0.5, y, w * 0.48, 48), "Nasıl oynanır", "nasil", null, 20)
 	_dugme(Rect2(x + w * 0.02, y, w * 0.48, 48), _ses_adi(), "ses", null, 20)
 	y += 60
-	_dugme(Rect2(x - w * 0.5, y, w, 46), "Zorluk: " + str(Veri.ZORLUKLAR[zorluk]["ad"]), "zorluk", null, 20)
+	_dugme(Rect2(x - 200, y, 224, 46), "Ada: " + str(Veri.ADALAR[ada_turu]["ad"]), "ada", null, 18)
+	_dugme(Rect2(x + 32, y, 168, 46), "Zorluk: " + str(Veri.ZORLUKLAR[zorluk]["ad"]), "zorluk", null, 18)
 	y += 56
+	var bilgi: String = tr(str(Veri.ADALAR[ada_turu]["bilgi"]))
+	if rekorlar.has(ada_turu):
+		var sn := int(rekorlar[ada_turu])
+		bilgi = tr("En hızlı kaçış: %d. gün, %d dk") % [int(sn / Veri.GUN_SN) + 1, int(sn / 60.0)]
+	_yazi(Vector2(x - 225, y + 12), bilgi, 15, Renk.KAGIT, 450, HORIZONTAL_ALIGNMENT_CENTER, 4)
+	y += 28
 	if not web:
 		_dugme(Rect2(x - w * 0.25, y, w * 0.5, 44), "Çıkış", "cikis", null, 20)
 	_yazi(Vector2(16, e.y - 16), "1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", 16, Renk.KAGIT, -1, HORIZONTAL_ALIGNMENT_LEFT, 5)
@@ -212,6 +221,7 @@ func _nasil(e: Vector2) -> void:
 		["İşaret ateşi", "3., 5., 7. gün gecesi gemi geçer (fırtınada geçmez). Tepede ateşi yak, kütük atarak yanık tut. Domuzlar ateşi dağıtır: mızrakla kov."],
 		["Yemek ve su", "F en iyi yiyeceği yer. Çiğ et midene dokunur: ateşte pişir. Su için dere, palmiye ya da yağmur toplayıcı."],
 		["Gece", "Gece soğuktur. Ateşin halkası ısıtır ve korur, ama ışığı yengeçleri çevresine toplar. Meşale de ısıtır, ışığı ise hayvanları uzaktan çeker."],
+		["Adalar", "Menüden seç. Palmiye Adası boldur. Duman Adası'nda palmiye az, domuz çoktur; buhar bacaları gece ısıtır ve yengeç çekmez."],
 		["Tehlike", "Yaban domuzu önce eşinir (ünlem), sonra düz hücum eder. Kenara kaç ya da mızrakla vur."],
 		["Bayılmak", "Canın biterse bayılırsın; ertesi sabah uyanır, çantadakilerin yarısını kaybedersin. İki kişide arkadaşın E ile kaldırır."],
 		["İki kişi", "2. oyuncu oklar, Enter (etkileş), Sağ Shift (ye), Sağ Ctrl (üretim). Çanta ortaktır."],
@@ -264,6 +274,7 @@ func _son(e: Vector2) -> void:
 	_panel(r)
 	var s: Dictionary = _son_ozet
 	var satirlar := [
+		["Ada", str(Veri.ADALAR[s.get("ada", "palmiye")]["ad"]) + (" · yeni rekor" if s.get("rekor", false) else "")],
 		["Adada geçen", "%d gün, %d dakika" % [int(s.get("gun", 1)), int(s.get("dakika", 0))]],
 		["Toplanan", str(int(s.get("toplanan", 0)))],
 		["Üretilen", str(int(s.get("uretilen", 0)))],
@@ -273,8 +284,8 @@ func _son(e: Vector2) -> void:
 		["Derece", str(s.get("derece", ""))],
 	]
 	for k in satirlar.size():
-		_yazi(Vector2(r.position.x + 36, r.position.y + 40 + k * 34), satirlar[k][0], 21, Renk.YAZI_SOLUK)
-		_yazi(Vector2(r.position.x + 36, r.position.y + 40 + k * 34), satirlar[k][1], 21, Renk.ALTIN if k == 6 else Renk.YAZI, r.size.x - 72, HORIZONTAL_ALIGNMENT_RIGHT)
+		_yazi(Vector2(r.position.x + 36, r.position.y + 38 + k * 30), satirlar[k][0], 21, Renk.YAZI_SOLUK)
+		_yazi(Vector2(r.position.x + 36, r.position.y + 38 + k * 30), satirlar[k][1], 21, Renk.ALTIN if k == 7 else Renk.YAZI, r.size.x - 72, HORIZONTAL_ALIGNMENT_RIGHT)
 	_dugme(Rect2(x - 250, 500, 240, 52), "Yeniden oyna", "yeni", _son_ozet.get("oyuncu", 1), 22, true)
 	_dugme(Rect2(x + 10, 500, 240, 52), "Ana menü", "menu", null, 22)
 

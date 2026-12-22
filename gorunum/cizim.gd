@@ -52,6 +52,8 @@ static func nesne(c: CanvasItem, n: Dictionary, zaman: float, s: float = 1.0) ->
 			sik_sarmasik(c, p, n.get("acik", false), zaman)
 		"sandik":
 			sandik(c, p, n.get("acik", false), s)
+		"baca":
+			baca(c, p, tohum, zaman, s)
 		"kaya":
 			kaya(c, p, tohum, 22.0 * s, s)
 		"kayalik":
@@ -81,6 +83,21 @@ static func kaya(c: CanvasItem, p: Vector2, t: int, r: float, s: float = 1.0) ->
 	c.draw_colored_polygon(pts, Renk.KAYA_KOYU)
 	c.draw_colored_polygon(cokgen(p + Vector2(-r * 0.15, -r * 0.2), r * 0.78, 8, t * 0.3, 0.14, t + 1), Renk.KAYA)
 	c.draw_colored_polygon(cokgen(p + Vector2(-r * 0.3, -r * 0.35), r * 0.35, 6, t, 0.1, t + 2), Renk.KAYA.lightened(0.22))
+
+
+## Buhar bacası: kızgın ağızlı kaya öbeği, yükselen buhar ve ısıttığı halka.
+static func baca(c: CanvasItem, p: Vector2, t: int, zaman: float, s: float = 1.0) -> void:
+	if s >= 1.0:
+		c.draw_circle(p, Veri.BACA_R, Color(Renk.ATES, 0.05 + 0.02 * sin(zaman * 1.6 + t)))
+		c.draw_arc(p, Veri.BACA_R, 0, TAU, 40, Color(Renk.ATES, 0.22), 2.0, true)
+	for k in 5:
+		var a := TAU * k / 5.0 + t
+		kaya(c, p + Vector2(cos(a) * 17.0, sin(a) * 11.0) * s, t + k, 11.0 * s, s)
+	c.draw_colored_polygon(cokgen(p, 11.0 * s, 9, t, 0.1, t), Renk.TEHLIKE.darkened(0.3))
+	c.draw_circle(p, 6.0 * s, Renk.ATES)
+	for k in 4:
+		var u := fmod(zaman * 0.45 + k * 0.25 + t * 0.13, 1.0)
+		c.draw_circle(p + Vector2(sin(u * 5.0 + k + t) * 9.0, -8.0 - u * 62.0) * s, (6.0 + u * 13.0) * s, Color(Renk.KAGIT, 0.34 * (1.0 - u)))
 
 
 static func palmiye(c: CanvasItem, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0) -> void:

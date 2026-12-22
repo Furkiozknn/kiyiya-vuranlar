@@ -11,6 +11,8 @@ var arayuz: Control
 var ses: Node
 var mod := "menu"
 var oyuncu_sayisi := 1
+var ada_turu := "palmiye" # Veri.ADALAR (ayar dosyasında saklanır)
+var rekorlar := {} # ada -> en kısa kaçış (sn)
 var zorluk := "normal" # rahat, normal, zor (ayar dosyasında saklanır)
 var _botlar: Array = [] # menü arka planı ya da otomatik oyun
 var _tuslar: Dictionary = {}
@@ -74,7 +76,7 @@ func _ready() -> void:
 func _menuye_don() -> void:
 	mod = "menu"
 	dunya = Dunya.new()
-	dunya.kur(1234, 1)
+	dunya.kur(1234, 1, "normal", ada_turu)
 	_botlar = [Bot.new(0.9, 0.9, 7)]
 	sahne.kur(dunya)
 	arayuz.dunya = dunya
@@ -88,10 +90,12 @@ func _menuye_don() -> void:
 func yeni_oyun(n: int, tohum: int = -1) -> void:
 	oyuncu_sayisi = n
 	dunya = Dunya.new()
-	dunya.kur(tohum if tohum >= 0 else randi() % 100000, n, zorluk)
+	dunya.kur(tohum if tohum >= 0 else randi() % 100000, n, zorluk, ada_turu)
 	_oyunu_ac()
 	arayuz.bildir("Gemi battı. Kıyıya vurdun.", Renk.ALTIN)
 	arayuz.bildir("Dal ve taş topla: E basılı tut.", Renk.YAZI)
+	if ada_turu == "duman":
+		arayuz.bildir("Buhar bacaları gece de ısıtır.", Renk.YAZI)
 
 
 func _oyunu_ac() -> void:
@@ -125,6 +129,12 @@ func _istek(eylem: String, veri: Variant) -> void:
 			arayuz.mod = "nasil"
 		"geri":
 			arayuz.mod = arayuz.get_meta("onceki", "menu")
+		"ada":
+			var adalar: Array = Veri.ADA_SIRA
+			ada_turu = adalar[(adalar.find(ada_turu) + 1) % adalar.size()]
+			arayuz.ada_turu = ada_turu
+			_ayar_kaydet()
+			_menuye_don()
 		"zorluk":
 			var sira: Array = Veri.ZORLUK_SIRA
 			zorluk = sira[(sira.find(zorluk) + 1) % sira.size()]
@@ -394,6 +404,12 @@ func _gorunum_guncelle(dt: float) -> void:
 		if dunya.gemi_var():
 			var gp: Vector2 = ct * dunya.gemi_konum()
 			isiklar.push_front(Vector3(gp.x, gp.y, 190.0 * z))
+		if dunya.ada.tur == "duman":
+			var alan: Rect2 = sahne.gorunur()
+			for n: Dictionary in dunya.nesneler:
+				if n["tur"] == "baca" and alan.has_point(n["p"]):
+					var bp: Vector2 = ct * (n["p"] as Vector2)
+					isiklar.append(Vector3(bp.x, bp.y, Veri.BACA_R * 0.9 * z))
 		for o: Dictionary in dunya.oyuncular:
 			var sp: Vector2 = ct * (o["p"] as Vector2)
 			isiklar.append(Vector3(sp.x, sp.y, (150.0 if o["mesale"] else 72.0) * z))
@@ -526,7 +542,12 @@ func _bitir() -> void:
 	var derece := "Kaptan" if g <= 4 else ("Usta denizci" if g <= 6 else "Azimli kazazede")
 	if int(s["bayilma"]) == 0:
 		derece += ", hiç bayılmadan"
-	arayuz.bitis({"gun": g, "dakika": int(dunya.t / 60.0), "toplanan": s["toplanan"], "uretilen": s["uretilen"],
+	var tur := dunya.ada.tur
+	var yeni_rekor: bool = not _oto and (not rekorlar.has(tur) or dunya.t < float(rekorlar[tur]))
+	if yeni_rekor:
+		rekorlar[tur] = dunya.t
+		_ayar_kaydet()
+	arayuz.bitis({"ada": tur, "rekor": yeni_rekor, "gun": g, "dakika": int(dunya.t / 60.0), "toplanan": s["toplanan"], "uretilen": s["uretilen"],
 		"avlanan": s["avlanan"], "bayilma": s["bayilma"], "derece": derece, "yol": dunya.kacis_yolu, "oyuncu": oyuncu_sayisi})
 
 
@@ -556,6 +577,9 @@ func _ayar_kaydet() -> void:
 	c.set_value("ayar", "ses", ses.acik)
 	c.set_value("ayar", "muzik", ses.muzik_acik)
 	c.set_value("ayar", "zorluk", zorluk)
+	c.set_value("ayar", "ada", ada_turu)
+	for a: String in rekorlar:
+		c.set_value("rekor", a, rekorlar[a])
 	c.save("user://issiz_ayar.cfg")
 
 
@@ -567,9 +591,18 @@ func _ayar_yukle() -> void:
 		zorluk = str(c.get_value("ayar", "zorluk", "normal"))
 		if not Veri.ZORLUKLAR.has(zorluk):
 			zorluk = "normal"
+		ada_turu = str(c.get_value("ayar", "ada", "palmiye"))
+		if not Veri.ADALAR.has(ada_turu):
+			ada_turu = "palmiye"
+		for a: String in Veri.ADA_SIRA:
+			var r := float(c.get_value("rekor", a, 0.0))
+			if r > 0.0:
+				rekorlar[a] = r
 	arayuz.ses_acik = ses.acik
 	arayuz.muzik_acik = ses.muzik_acik
 	arayuz.zorluk = zorluk
+	arayuz.ada_turu = ada_turu
+	arayuz.rekorlar = rekorlar
 
 
 # ---------------------------------------------------------------- otomasyon (ekran görüntüsü, ölçüm, gerçek girdi testi)
@@ -582,6 +615,7 @@ func _otomatik_baslat() -> void:
 		await _bekle(1.5)
 		_ekran_al()
 		return
+	ada_turu = _args.get("ada", ada_turu)
 	yeni_oyun(n, int(_args.get("tohum", "3")))
 	_oto = true
 	for i in n:
@@ -599,6 +633,12 @@ func _otomatik_baslat() -> void:
 	arayuz._bildirim = []
 	if _args.has("panel"):
 		arayuz.panel_ac(0)
+	if _args.has("baca"): # oyuncuyu bir buhar bacasının yanına koyar
+		for bn: Dictionary in dunya.nesneler:
+			if bn["tur"] == "baca":
+				dunya.oyuncular[0]["p"] = bn["p"] + Vector2(60, 30)
+				break
+		_botlar = []
 	if _args.has("temiz"):
 		arayuz.visible = false
 		sahne.yazilar_acik = false

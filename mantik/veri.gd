@@ -26,6 +26,27 @@ const ZORLUKLAR := {
 }
 const ZORLUK_SIRA := ["rahat", "normal", "zor"]
 
+## Adalar. bicim: kıyı yarıçapları ve pürüz; ayna: tepe kuzeybatıda; plan: bölgelere dağılan nesneler;
+## hayvan: zorluktaki hayvan sayısına çarpan; hava: ilk günlerin havası.
+const ADA_SIRA := ["palmiye", "duman"]
+const ADALAR := {
+	"palmiye": {"ad": "Palmiye Adası", "bilgi": "Bol palmiye, sakin orman.", "bicim": [1520.0, 1020.0, 0.07], "ayna": false,
+		"yengec": 1.0, "domuz": 1.0, "hava": ["gunesli", "sicak", "yagmur", "firtina", "gunesli", "sicak", "yagmur", "firtina"],
+		"plan": {
+			"kumsal": {"dal": 26, "tas": 18, "palmiye": 14, "cali": 7, "sarmasik": 4, "kaya": 10},
+			"orman": {"agac": 42, "cali": 18, "sarmasik": 18, "meyve_cali": 11, "dal": 14, "tas": 7, "cakmak": 3, "kayalik": 6},
+			"tepe": {"cakmak": 9, "tas": 14, "yuva": 6, "kayalik": 14, "agac": 6, "cali": 4},
+		}},
+	"duman": {"ad": "Duman Adası", "bilgi": "Kara kum, az palmiye, çok domuz. Bacalar gece ısıtır.", "bicim": [1440.0, 1060.0, 0.1], "ayna": true,
+		"yengec": 0.8, "domuz": 1.35, "hava": ["gunesli", "yagmur", "sicak", "firtina", "gunesli", "yagmur", "sicak", "firtina"],
+		"plan": {
+			"kumsal": {"dal": 24, "tas": 26, "palmiye": 7, "cali": 6, "sarmasik": 4, "kaya": 16, "baca": 2},
+			"orman": {"agac": 38, "cali": 18, "sarmasik": 18, "meyve_cali": 14, "dal": 16, "tas": 10, "cakmak": 6, "kayalik": 10, "baca": 3},
+			"tepe": {"cakmak": 14, "tas": 18, "yuva": 8, "kayalik": 16, "agac": 5, "cali": 3, "baca": 2},
+		}},
+}
+const BACA_R := 120.0 # buhar bacasının ısıttığı halka
+
 const OYUNCU_HIZ := 175.0
 const OYUNCU_R := 16.0
 const ERISIM := 62.0 # etkileşim uzaklığı
@@ -110,6 +131,7 @@ const NESNELER := {
 	"sandik": {"r": 20.0, "sure": 1.5, "kapi": true},
 	"kaya": {"r": 26.0, "dekor": true},
 	"kayalik": {"r": 34.0, "dekor": true},
+	"baca": {"r": 20.0, "dekor": true},
 }
 
 ## Hayvanlar.
@@ -125,8 +147,7 @@ const HAVALAR := {
 	"yagmur": {"ad": "Yağmurlu", "su_carpan": 0.8, "soguk": 1.4, "ates": 2.0, "yagmur": 1.0},
 	"firtina": {"ad": "Fırtına", "su_carpan": 0.8, "soguk": 1.9, "ates": 3.0, "yagmur": 1.0},
 }
-## Günlere göre hava (gün 1'den). Fırtına gecesi kıyıya enkaz sandığı vurur.
-const HAVA_SIRASI := ["gunesli", "sicak", "yagmur", "firtina", "gunesli", "sicak", "yagmur", "firtina"]
+## Günlere göre hava: ADALAR.hava (gün 1'den). Fırtına gecesi kıyıya enkaz sandığı vurur.
 
 const ATES_YAKIT_GUN := 1.5 # kamp ateşi bu kadar gün yanar; 2 dal ile tazelenir
 const SU_KABI_KAPASITE := 4

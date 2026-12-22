@@ -93,3 +93,7 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 ## v0.5.2 (22.12.2026)
 - Telefonda üretim listesinin alt satırları (Sal, İşaret ateşi) seçilebiliyor; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
 - Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.
+
+## v0.6.0 (22.12.2026)
+- Ikinci ada: Duman Adası. Kara kum, az palmiye, çok domuz; buhar bacaları gece ısıtır. Her adanın en hızlı kurtuluş rekoru ayrı.
+- Adalar: `Veri.ADALAR`/`ADA_SIRA`, `Ada.kur(t, tur)`, kayıt alanı `ada`. Eski adanın yerleşimi birebir aynı. Görüntü: `-- --ada=duman --baca=1`. Botların hepsi iki adadan da kurtuluyor, Duman biraz daha zor.

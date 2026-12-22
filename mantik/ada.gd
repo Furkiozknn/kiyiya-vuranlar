@@ -7,6 +7,9 @@ const BOYUT := Vector2(3600, 2600)
 const MERKEZ := Vector2(1800, 1300)
 
 var tohum := 0
+var tur := "palmiye" # Veri.ADALAR
+var yon := 1.0 # -1: ada aynalanmış, tepe kuzeybatıda
+var tepe_merkez := Vector2(3300, 100) # uçurum yayının merkezi
 var kiyi := PackedVector2Array() # ada çokgeni (kum dahil)
 var ic := PackedVector2Array() # kum şeridinin içi
 var orman_cizgi := PackedVector2Array() # kumsal/orman sınırı (denizden denize)
@@ -25,10 +28,14 @@ var _iz_w := 0
 var _iz_h := 0
 
 
-func kur(t: int) -> void:
+func kur(t: int, ada_turu: String = "palmiye") -> void:
 	tohum = t
+	tur = ada_turu if Veri.ADALAR.has(ada_turu) else "palmiye"
+	yon = 1.0
+	tepe_merkez = Vector2(3300, 100)
 	rng.seed = t * 7919 + 13
-	kiyi = _kiyi_uret(1520.0, 1020.0, 0.07)
+	var bicim: Array = Veri.ADALAR[tur]["bicim"]
+	kiyi = _kiyi_uret(bicim[0], bicim[1], bicim[2])
 	ic = _kiyi_kucult(kiyi, 120.0)
 	# Kumsal/orman sınırı: güneyde dalgalı bir çizgi.
 	orman_cizgi = PackedVector2Array()
@@ -56,7 +63,29 @@ func kur(t: int) -> void:
 	var d0 := Vector2(1050 + rng.randf_range(-80, 80), 820)
 	for i in 9:
 		dere.append(d0 + Vector2(sin(i * 0.9 + faz) * 70.0 + i * 25.0, i * 90.0))
+	if Veri.ADALAR[tur]["ayna"]:
+		_aynala()
 	_mesafe_izgarasi()
+
+
+## Bütün adayı doğu-batı ekseninde çevirir (çizgiler soldan sağa sıralı kalır).
+func _aynala() -> void:
+	yon = -1.0
+	var cevir := func(p: Vector2) -> Vector2: return Vector2(BOYUT.x - p.x, p.y)
+	for ad: String in ["kiyi", "ic", "orman_cizgi", "ucurum_cizgi"]:
+		var yeni := PackedVector2Array()
+		for p: Vector2 in get(ad):
+			yeni.append(cevir.call(p))
+		yeni.reverse()
+		set(ad, yeni)
+	for ad: String in ["orman_kapi", "ucurum_kapi", "baslangic", "sal_yeri", "tepe_sandik", "tepe_merkez"]:
+		set(ad, cevir.call(get(ad)))
+	dere = dere.map(cevir)
+
+
+## Tepe yayını kapatan, haritanın dışındaki köşe.
+func tepe_kose(pay: float) -> Vector2:
+	return Vector2(BOYUT.x + pay, -pay) if yon > 0.0 else Vector2(-pay, -pay)
 
 
 func _mesafe_izgarasi() -> void:
@@ -190,7 +219,7 @@ func _cizgi_alti(c: PackedVector2Array, p: Vector2) -> bool:
 ## Uçurum yayının içinde (kuzeydoğu) mi?
 func _yay_ici(p: Vector2) -> bool:
 	var poligon := PackedVector2Array(ucurum_cizgi)
-	poligon.append(Vector2(BOYUT.x + 200, -200))
+	poligon.append(tepe_kose(200.0))
 	return Geometry2D.is_point_in_polygon(p, poligon)
 
 

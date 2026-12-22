@@ -116,27 +116,36 @@ func _zemin_ciz() -> void:
 		for parca in Geometry2D.offset_polygon(a.kiyi, k[0], Geometry2D.JOIN_ROUND):
 			c.draw_colored_polygon(parca, k[1])
 	# Kum
-	_katman(c, a.kiyi, Renk.KUM, 10.0)
+	var kul := a.tur == "duman"
+	var cimen := Renk.KUL_CIMEN if kul else Renk.CIMEN
+	var orman := Renk.KUL_ORMAN if kul else Renk.ORMAN
+	_katman(c, a.kiyi, Renk.KUL_KUM if kul else Renk.KUM, 10.0)
 	# Çimenlik iç alan (kumsal bölgesinin üstü): ada içi ile kumsal çizgisi üstünün kesişimi.
 	var ust := PackedVector2Array(a.orman_cizgi)
 	ust.append(Vector2(Ada.BOYUT.x + 200, -300))
 	ust.append(Vector2(-200, -300))
 	var cim := Geometry2D.intersect_polygons(a.ic, ust)
 	for parca in cim:
-		_katman(c, parca, Renk.CIMEN, 6.0)
+		_katman(c, parca, cimen, 6.0)
 		for parca2 in Geometry2D.offset_polygon(parca, -40.0, Geometry2D.JOIN_ROUND):
-			_katman(c, parca2, Renk.ORMAN.lerp(Renk.CIMEN, 0.45), 6.0)
+			_katman(c, parca2, orman.lerp(cimen, 0.45), 6.0)
 	# Tepe: üç basamaklı kâğıt yığını.
 	var yay := PackedVector2Array(a.ucurum_cizgi)
-	yay.append(Vector2(Ada.BOYUT.x + 300, -300))
+	yay.append(a.tepe_kose(300.0))
 	var tepe := Geometry2D.intersect_polygons(a.kiyi, yay)
 	for parca in tepe:
 		for i in 3:
 			for p2 in Geometry2D.offset_polygon(parca, -i * 70.0 - (0.0 if i == 0 else 10.0), Geometry2D.JOIN_ROUND):
-				var renk := Renk.TEPE.lerp(Renk.KAYA, i * 0.25)
+				var renk := (Renk.KUL_TEPE if kul else Renk.TEPE).lerp(Renk.KAYA_KOYU if kul else Renk.KAYA, i * 0.25)
 				if i == 0:
 					c.draw_colored_polygon(_kaydir(p2, Vector2(0, 16)), Renk.KAYA_KOYU)
 				_katman(c, _kaydir(p2, Vector2(0, -i * 6.0)), renk, 10.0)
+	# Krater: zirvenin ortasında kor.
+	if kul:
+		var kr := Vector2(520, 330)
+		c.draw_colored_polygon(Cizim.cokgen(kr, 92.0, 14, 0.2, 0.12, 4), Renk.KAYA_KOYU)
+		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(0, 5), 66.0, 13, 0.5, 0.12, 6), Renk.TEHLIKE.darkened(0.25))
+		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(2, 8), 40.0, 11, 0.1, 0.14, 2), Renk.ATES)
 	# Uçurum kenarı.
 	c.draw_polyline(a.ucurum_cizgi, Renk.KAYA_KOYU, 6.0, true)
 	# Dere

@@ -22,6 +22,7 @@ func _init() -> void:
 	_bayilma()
 	_kayit()
 	_zorluk()
+	_duman()
 	_yer_secimi()
 	_isaret()
 	if OS.get_environment("HIZLI") != "1": # HIZLI=1: bot oyunları atlanır
@@ -328,6 +329,26 @@ func _kayit() -> void:
 	for bozuk: Variant in [null, 5, "x", {}, {"surum": 1}, {"surum": 2, "tohum": 1}, {"surum": 1, "tohum": 1, "t": 0, "canta": [], "aletler": [], "nesneler": [], "hayvanlar": [], "yapilar": [], "oyuncular": []}]:
 		var z := Dunya.new()
 		dogru(not z.yukle(bozuk), "bozuk kayıt reddedildi: %s" % str(bozuk).left(40))
+
+
+func _duman() -> void:
+	for tohum in [1, 5, 77, 1234]:
+		var d := Dunya.new()
+		d.kur(tohum, 1, "normal", "duman")
+		var a := d.ada
+		dogru(a.karada(a.baslangic) and a.bolge(a.baslangic) == "kumsal" and a.karada(a.sal_yeri), "duman %d: başlangıç ve sal yeri karada" % tohum)
+		dogru(a.bolge(a.tepe_sandik) == "tepe" and a.tepe_sandik.x < 1800.0 and a.bolge(d.zirve) == "tepe", "duman %d: tepe batıda" % tohum)
+		var bacalar := d.nesneler.filter(func(n: Dictionary) -> bool: return n["tur"] == "baca")
+		dogru(bacalar.size() == 7 and d.sicakta(bacalar[0]["p"] + Vector2(60, 0)), "duman %d: buhar bacası ısıtır" % tohum)
+		dogru(not d.sicakta(a.baslangic) or bacalar.any(func(n: Dictionary) -> bool: return a.baslangic.distance_to(n["p"]) < Veri.BACA_R), "duman %d: baca dışında ısı yok" % tohum)
+	var k := Dunya.new()
+	k.kur(9, 1, "zor", "duman")
+	var y := Dunya.new()
+	dogru(y.yukle(JSON.parse_string(JSON.stringify(k.sozluk()))) and y.ada.tur == "duman" and y.ada.kiyi == k.ada.kiyi, "ada türü kayıttan döndü")
+	var eski := k.sozluk()
+	eski.erase("ada")
+	var e := Dunya.new()
+	dogru(not e.yukle(JSON.parse_string(JSON.stringify(eski))) or e.ada.tur == "palmiye", "adasız eski kayıt palmiye sayılır")
 
 
 func _zorluk() -> void:

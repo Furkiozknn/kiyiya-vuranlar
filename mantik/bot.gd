@@ -152,7 +152,7 @@ func girdi(d: Dunya, dt: float) -> Dictionary:
 					return g
 				if d.malzeme_var(tr):
 					if tr.get("yer", "") == "ucurum":
-						return _git(d, g, p, d.ada.ucurum_kapi + Vector2(-30, 40), dt)
+						return _git(d, g, p, d.ada.ucurum_kapi + Vector2(-30 * d.ada.yon, 40), dt)
 					if tr.get("yer", "") == "zirve":
 						return _git(d, g, p, d.zirve, dt)
 					if tr.get("yer", "") == "serbest":
@@ -457,7 +457,7 @@ func _ara_nokta(d: Dunya, p: Vector2, q: Vector2) -> Vector2:
 	if gecit == ok:
 		karsi = Vector2(0, -70) if bp == "kumsal" else Vector2(0, 70)
 	else:
-		var merkez := Vector2(3300, 100)
+		var merkez := d.ada.tepe_merkez
 		var disari := (uk - merkez).normalized()
 		karsi = -disari * 60.0 if bp != "tepe" else disari * 60.0
 	if p.distance_to(gecit) < 50.0:

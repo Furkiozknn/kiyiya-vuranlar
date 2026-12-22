@@ -38,10 +38,10 @@ const IP_Y := 780.0
 var _izgara: Dictionary = {}
 
 
-func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal") -> void:
+func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal", ada_turu: String = "palmiye") -> void:
 	zorluk = zor if Veri.ZORLUKLAR.has(zor) else "normal"
 	rng.seed = tohum
-	ada.kur(tohum)
+	ada.kur(tohum, ada_turu)
 	t = 0.0
 	nesneler = []
 	hayvanlar = []
@@ -105,11 +105,7 @@ func yakin_nesneler(p: Vector2) -> Array:
 
 
 func _dagit() -> void:
-	var plan := {
-		"kumsal": {"dal": 26, "tas": 18, "palmiye": 14, "cali": 7, "sarmasik": 4, "kaya": 10},
-		"orman": {"agac": 42, "cali": 18, "sarmasik": 18, "meyve_cali": 11, "dal": 14, "tas": 7, "cakmak": 3, "kayalik": 6},
-		"tepe": {"cakmak": 9, "tas": 14, "yuva": 6, "kayalik": 14, "agac": 6, "cali": 4},
-	}
+	var plan: Dictionary = Veri.ADALAR[ada.tur]["plan"]
 	for b: String in plan:
 		for tur: String in plan[b]:
 			for i in int(plan[b][tur]):
@@ -119,9 +115,9 @@ func _dagit() -> void:
 	_nesne_ekle("sandik", ada.tepe_sandik, {"acik": false, "icerik": {"pusula": 1, "bez": 1, "ip": 1}})
 	for i in ada.dere.size():
 		_nesne_ekle("dere", ada.dere[i])
-	for i in int(zr("yengec")):
+	for i in roundi(zr("yengec") * Veri.ADALAR[ada.tur]["yengec"]):
 		_hayvan_ekle("yengec", _bos_nokta("kumsal", 40.0))
-	for i in int(zr("domuz")):
+	for i in roundi(zr("domuz") * Veri.ADALAR[ada.tur]["domuz"]):
 		_hayvan_ekle("domuz", _bos_nokta("orman", 60.0))
 
 
@@ -131,7 +127,7 @@ func _zirve_bul() -> Vector2:
 	var en := -INF
 	for y in range(200, 1300, 50):
 		for x in range(2300, 3400, 50):
-			var p := Vector2(x, y)
+			var p := Vector2(x if ada.yon > 0.0 else Ada.BOYUT.x - x, y)
 			if not ada.karada(p, 110.0) or ada.bolge(p) != "tepe" or not ada._sinira_uzak(p, 110.0):
 				continue
 			var acik := minf(130.0, p.distance_to(ada.tepe_sandik) - 60.0)
@@ -210,8 +206,9 @@ func karanlik() -> float:
 
 func hava() -> String:
 	var g := gun()
-	if g <= Veri.HAVA_SIRASI.size():
-		return Veri.HAVA_SIRASI[g - 1]
+	var sira: Array = Veri.ADALAR[ada.tur]["hava"]
+	if g <= sira.size():
+		return sira[g - 1]
 	var r := RandomNumberGenerator.new()
 	r.seed = ada.tohum * 31 + g
 	return ["gunesli", "sicak", "yagmur", "firtina"][r.randi() % 4]
@@ -406,6 +403,9 @@ func sicakta(p: Vector2) -> bool:
 		if y["tur"] in ["ates", "isaret"] and float(y["yakit"]) > 0.0 and p.distance_to(y["p"]) < Veri.ATES_SICAKLIK_R:
 			return true
 		if y["tur"] == "barinak" and p.distance_to(y["p"]) < 90.0:
+			return true
+	for k: int in yakin_nesneler(p):
+		if nesneler[k]["tur"] == "baca" and p.distance_to(nesneler[k]["p"]) < Veri.BACA_R:
 			return true
 	return false
 
@@ -1212,7 +1212,7 @@ func sozluk() -> Dictionary:
 	var os: Array = []
 	for o: Dictionary in oyuncular:
 		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"]})
-	return {"surum": 1, "tohum": ada.tohum, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
+	return {"surum": 1, "tohum": ada.tohum, "ada": ada.tur, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
 		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys()}
 
@@ -1230,7 +1230,7 @@ func yukle(v: Variant) -> bool:
 	if os.is_empty() or os.size() > 2:
 		return false
 	var yeni := Dunya.new()
-	yeni.kur(int(v["tohum"]), os.size(), str(v.get("zorluk", "normal")))
+	yeni.kur(int(v["tohum"]), os.size(), str(v.get("zorluk", "normal")), str(v.get("ada", "palmiye")))
 	var ns: Array = v["nesneler"]
 	# Fırtına sandıkları kayıtta ek nesne olarak gelir; sabit nesneler sayıca eşleşmeli.
 	if ns.size() < yeni.nesneler.size():

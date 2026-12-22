@@ -64,6 +64,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.5.0`: İngilizce arayüz (menüdeki düğme), genel ses seviyesi ve oyun sonunda skor paylaşma.
 - `v0.5.1`: itch.io tam ekran düğmesi sağ alttaki ses ve paylaş düğmelerini örtmüyor.
 - `v0.5.2`: telefonda üretim listesinin alt satırları (Sal, İşaret ateşi) seçilebiliyor; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
+- `v0.6.0`: ikinci ada: Duman Adası. Kara kum, az palmiye, çok domuz; buhar bacaları gece ısıtır. Her adanın en hızlı kurtuluş rekoru ayrı.
 
 ## Lisans
 
