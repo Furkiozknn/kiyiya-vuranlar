@@ -89,3 +89,7 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 ## Dil, ses, paylaşma (v0.5.0, 22.12.2026)
 - dokunmatik.gd ile aynı klasördeki `ortak.gd`, `dil.gd`, `ceviri.gd`. Kodda Türkçe metin anahtardır; yeni metin ekleyince `ceviri` tablosuna İngilizcesi de eklenir (`#` sayı, `{}` herhangi metin, sıra aynı kalmalı).
 - Çevrilmemiş metinler: `godot --path . -- --dil=en` kapanırken `EKSIK` satırı yazar.
+
+## v0.5.2 (22.12.2026)
+- Telefonda üretim listesinin alt satırları (Sal, İşaret ateşi) seçilebiliyor; telefonda dokunmatik anlatım ve yerleşim, İngilizce arayüzde kalan Türkçeler, ses düzeyi dengesi.
+- Dokunmatikte ayrı metin: çeviri tablosunda `DOKUNMA`. Paylaşma düğmesi tıklanarak denendi.

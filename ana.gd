@@ -46,9 +46,12 @@ func _ready() -> void:
 	add_child(ses)
 	dokun = preload("res://gorunum/dokunmatik.gd").new()
 	dokun.duzen = _dokun_duzen
+	dokun.cubuk_gizli = func() -> bool: return arayuz.panel_oyuncu == 0   # üretim listesi çubuğun üstüne gelir
+	dokun.tiklanir = func(p: Vector2) -> bool: return arayuz._dugmeler.any(func(d: Array) -> bool: return (d[0] as Rect2).has_point(p))
 	dokun.durak_yeri = Vector2.ZERO # göstergede zaten var
 	add_child(dokun)
 	ortak = preload("res://gorunum/ortak.gd").new()
+	ortak.taban = 1.5
 	ortak.adres = "https://furkiozknn.github.io/kiyiya-vuranlar/"
 	ortak.menude = func() -> bool: return arayuz.mod in ["menu", "nasil", "duraklat"]
 	ortak.paylas = _paylas_metni

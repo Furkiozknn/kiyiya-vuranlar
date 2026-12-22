@@ -236,4 +236,20 @@ const TABLO := [
 	["{} (#)", "{} (#)"],
 	["{}: {}", "{}: {}"],
 	["Kıyıya Vuranlar'da adadan #. günde kaçtım. Sen kaç günde kurtulursun?", "I escaped the island on day # in Washed Ashore. How fast can you get out?"],
+	["Üretim (#. oyuncu)", "Crafting (player #)"],
+	["#. oyuncu", "Player #"],
+]
+
+## Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
+const DOKUNMA := [
+	["Dal ve taş topla: E basılı tut.", "Dal ve taş topla: Kullan düğmesini basılı tut.", "Gather sticks and stones: hold Use."],
+	["1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", "Solda çubukla yürü     Sağda Kullan, Üret, Ye", "Walk with the stick on the left     Use, Craft, Eat on the right"],
+	["Bir şeye yönel ve E'yi basılı tut. Halka dolunca alırsın. Bazı işler alet ister.", "Bir şeye yönel ve Kullan düğmesini basılı tut. Halka dolunca alırsın. Bazı işler alet ister.", "Face something and hold Use. You get it when the ring fills. Some jobs need a tool."],
+	["Q üretim listesini açar. W/S ile seç, E ile yap. Yapının yerini yürüyerek ya da fareyle seç, E ya da tıkla: kur.", "Üret listeyi açar. İstediğine dokun, yapılır. Yapının yerini yürüyerek seç, Kur ile yerleştir.", "Craft opens the list. Tap what you want to make. Walk to choose a building's place, then press Build."],
+	["F en iyi yiyeceği yer. Çiğ et midene dokunur: ateşte pişir. Su için dere, palmiye ya da yağmur toplayıcı.", "Ye en iyi yiyeceği yer. Çiğ et midene dokunur: ateşte pişir. Su için dere, palmiye ya da yağmur toplayıcı.", "Eat uses your best food. Raw meat upsets your stomach: cook it. For water use the stream, a palm or a rain catcher."],
+	["Canın biterse bayılırsın; ertesi sabah uyanır, çantadakilerin yarısını kaybedersin. İki kişide arkadaşın E ile kaldırır.", "Canın biterse bayılırsın; ertesi sabah uyanır, çantadakilerin yarısını kaybedersin.", "At zero health you pass out and wake next morning with half your bag gone."],
+	["2. oyuncu oklar, Enter (etkileş), Sağ Shift (ye), Sağ Ctrl (üretim). Çanta ortaktır.", "İki kişilik oyun klavye ister.", "Two-player mode needs a keyboard."],
+	["E basılı: {}", "Kullan basılı: {}", "Hold Use: {}"],
+	["Q: Üretim   F: Ye", "Üret: liste   Ye: yemek", "Craft: list   Eat: food"],
+	["W/S seç  E yap  Q kapat", "yapmak için dokun", "tap to make"],
 ]
