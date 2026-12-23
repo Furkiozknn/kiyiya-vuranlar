@@ -119,3 +119,9 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.9.0 (23.12.2026)
 - Oyun tablette belirgin hızlandı (iki kişilik 24'ten 44 kareye). Kum, çimen, deniz ve dere dokulu; ağaç, taş ve palmiyeler daha ayrıntılı; gece ışığı sıcak. Kurallar ve kayıtlar aynı.
+
+## v0.10.0 (23.12.2026): gerçek sesler
+
+- `ses/` 30 yeni OGG (~590 KB). `ses.gd`: `cal(ad, perde, db)` dizi verilen sesten birini seçer; `malzeme()` toplanan eşyaya göre odun/taş/yaprak; `ortam()` her kare böcek, kuş, yağmur, ateş düzeyini, adımı ve balta vuruşunu yönetir. Havuz 8'den 14'e çıktı.
+- Arayüz tınıları (hazır, sabah, gece, zafer, yol açıldı) kodla üretilir.
+- Bot oyunu sesli kaydedilip düzeyler önceki sürümle karşılaştırıldı; kulakla dinlenmedi.

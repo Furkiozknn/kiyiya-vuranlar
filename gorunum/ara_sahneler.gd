@@ -91,13 +91,13 @@ func giris(bitti: Callable) -> void:
 				d.t = (firtina - 1) * Veri.GUN_SN + Veri.GUNDUZ_SN + 30.0
 				o["p"] = deniz + Vector2(0, -4000)
 				ana.gece.yagmur_siddet = 1.5
-				ana.ses.cal("kapi", 0.45),
+				ana.ses.cal("gok"),
 			"kare": func(k: float, t: float, dt: float) -> void:
 				_dalga += dt
 				if (simsek[1] == 0 and t > 1.1) or (simsek[1] == 1 and t > 2.9):
 					simsek[1] += 1
 					simsek[0] = 1.0
-					ana.ses.cal("kapi", 0.4)
+					ana.ses.cal("gok", 0.85)
 				simsek[0] = maxf(0.0, simsek[0] - dt * 2.6)
 				var aci := lerpf(0.04, 0.62, _y(k)) + sin(t * 2.0) * 0.05
 				var p := deniz + Vector2(sin(t * 0.9) * 8.0, 16.0 * k)
@@ -166,7 +166,7 @@ func gemi(bitti: Callable) -> void:
 	var z: Vector2 = ana.dunya.zirve
 	var var_mi: bool = not ana.dunya.isaret().is_empty()
 	_ac([
-		{"sure": 3.2, "yazi": "Ufukta bir ışık. Buradan gemi geçiyor.", "gir": func() -> void: ana.ses.cal("uyari", 0.5),
+		{"sure": 3.2, "yazi": "Ufukta bir ışık. Buradan gemi geçiyor.",
 			"kare": func(k: float, _t: float, _dt: float) -> void: _bak(g + Vector2(30.0 - 40.0 * k, 0), lerpf(1.2, 2.0, _y(k)))},
 		{"sure": 3.4, "yazi": "Tepedeki ateş yansa seni görürler. Şimdi yak!" if var_mi else "Tepedeki taş halka bunun için. Bir dahaki geçişe hazır ol.",
 			"kare": func(k: float, _t: float, _dt: float) -> void:
@@ -204,7 +204,7 @@ func kacis(bitti: Callable) -> void:
 		var g := d.gemi_konum()
 		d.gemi_gordu = 1.0
 		_ac([
-			{"sure": 3.6, "yazi": "Gemi rotasını kırdı. Ateşini gördüler.", "gir": func() -> void: ana.ses.cal("uyari", 0.45),
+			{"sure": 3.6, "yazi": "Gemi rotasını kırdı. Ateşini gördüler.", "gir": func() -> void: ana.ses.cal("gemi"),
 				"kare": func(k: float, _t: float, _dt: float) -> void:
 					if not d.isaret().is_empty():
 						d.isaret()["yakit"] = 20.0

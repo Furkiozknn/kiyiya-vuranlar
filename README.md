@@ -34,7 +34,7 @@ Yapılar için yer seçersin: yürüyerek ya da fareyle taşı, E ya da tıklama
 - Bayılınca oyun bitmez: ertesi sabah uyanırsın, çantanın bir kısmı gider (Rahat'ta hiç, Normal'de yarısı, Zor'da dörtte üçü)
 - Üç zorluk: Rahat, Normal, Zor. Açlık, su, soğuk, hayvan hasarı ve hayvan sayısı buna göre değişir
 - İki kişi aynı ekranda: ortak çanta, paylaşılan kamera, bayılan arkadaşı kaldırma
-- İlerleme tarayıcıda saklanır; görseller ve ses efektleri kodla üretilir
+- İlerleme tarayıcıda saklanır; görseller kodla üretilir, ada sesleri gerçek kayıt
 - Gündüz ve gece müziği: Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0
 
 ## Yerelde çalıştırma
@@ -71,9 +71,10 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.7.0`: kayıttan deniz sesi; "Nasıl oynanır" sayfasını köşe düğmeleri örtmez, geri tuşu menüye döner. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.8.0`: kısa ara sahneler: batan gemi, adada ilk gece, ufukta ilk gemi ve salla ya da gemiyle kaçış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 - `v0.9.0`: oyun tablette belirgin hızlandı (iki kişilik 24'ten 44 kareye). Kum, çimen, deniz ve dere dokulu; ağaç, taş ve palmiyeler daha ayrıntılı; gece ışığı sıcak. Kurallar ve kayıtlar aynı.
+- `v0.10.0`: gerçek ses kayıtları: kumda ve otta adım, balta, devrilen ağaç, yaban domuzu, gece böcekleri, orman kuşları, yağmur, kamp ateşi ve ufuktaki geminin düdüğü.
 
 ## Lisans
 
 MIT. Bkz. [LICENSE](LICENSE).
 
-Deniz sesi: Brooto, [Gentle Sea Waves](https://brooto.itch.io/gentle-sea-waves), CC0. Ayrıntı: `ses/KAYNAK.txt`.
+Deniz sesi: Brooto, [Gentle Sea Waves](https://brooto.itch.io/gentle-sea-waves), CC0. Adımlar, kuşlar, böcekler, yağmur, ateş: Nox Sound, [Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound), CC0. Toplama, yeme, sandık: Ci, [400 Sounds Pack](https://ci.itch.io/400-sounds-pack), CC0. Balta (martinpufin), domuz (RorySmith), gemi düdüğü (kaoss012): radio aporee, archive.org, kamu malı. Gök gürültüsü: BlondPanda, Freesound, CC0. Ayrıntı: `ses/KAYNAK.txt`.

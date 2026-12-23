@@ -1,3 +1,29 @@
 dalga.ogg: "gentle_waves", Brooto; kısaltıldı, uçları kaynaştırıldı
 Paket: Sea Waves Ambience, https://brooto.itch.io/gentle-sea-waves
 Lisans: CC0 (kamu malı)
+
+balta1, balta2, balta3.ogg: "odun-kesme-STE031"
+Paket: radio aporee, martinpufin, https://archive.org/details/aporee_47547_54025
+Lisans: Kamu malı (Public Domain Mark)
+
+devrildi.ogg: "impact_heavy_dull"; devrildi.ogg: "leaves_chop"; devrildi.ogg: "leaves_rustle"; devrildi.ogg: "wood_creak_1"; odun1.ogg: "wood_small_pickup"; odun2.ogg: "wood_small_drop"; yaprak1.ogg: "leaves_rustle_quick"; yaprak2.ogg: "leaf_scrunch_1"; tas.ogg: "stone_on_stone"; vurdu1.ogg: "hit_muffled"; vurdu2.ogg: "hit_muffled_2"; ates_yak.ogg: "fire_lighting"; ye.ogg: "munching_food"; ic.ogg: "human_gulp"; sandik.ogg: "chest_open"
+Paket: 400 Sounds Pack, Ci (ci.itch.io), https://ci.itch.io/400-sounds-pack
+Lisans: CC0 (kamu malı)
+
+domuz1, domuz2, domuz3.ogg: "domuz-homurtusu"
+Paket: radio aporee, RorySmith, https://archive.org/details/aporee_34298_39429
+Lisans: Kamu malı (Public Domain Mark)
+
+gok.ogg: "Distant_Rumbling_Thunder_In_Rain_01" (BlondPanda, https://freesound.org/people/BlondPanda/sounds/778362/)
+Paket: Understar CC0 Sound Effects (Freesound kayıtları), https://nextgenrungames.itch.io/nextgen-cc0-game-audio-bundle
+Lisans: CC0 (kamu malı)
+
+gemi_dudugu.ogg: "gemi-dudugu-ajaccio"
+Paket: radio aporee, kaoss012, https://archive.org/details/aporee_61190_70385
+Lisans: Kamu malı (Public Domain Mark)
+
+kum1.ogg: "Footsteps_Sand_Walk_01"; kum2.ogg: "Footsteps_Sand_Walk_03"; kum3.ogg: "Footsteps_Sand_Walk_05"; ot1.ogg: "Footsteps_Walk_Grass_Mono_01"; ot2.ogg: "Footsteps_Walk_Grass_Mono_03"; ot3.ogg: "Footsteps_Walk_Grass_Mono_05"; bocek.ogg: "Ambiance_Cicadas_Loop_Stereo"; kuslar.ogg: "Ambiance_Forest_Birds_Loop_Stereo"; yagmur.ogg: "Ambiance_Rain_Strong_Loop_Stereo"; kamp_atesi.ogg: "Ambiance_Fire_Big_Loop_Mono"
+Paket: Essentials Series, Nox Sound, https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound
+Lisans: CC0 (kamu malı)
+
+Sesler kesildi, seviyeleri eşitlendi; döngülerin uçları kaynaştırıldı, bazıları üst üste bindirildi.

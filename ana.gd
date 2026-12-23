@@ -59,7 +59,9 @@ func _ready() -> void:
 	ortak = preload("res://gorunum/ortak.gd").new()
 	ortak.taban = 1.5
 	ortak.adres = "https://furkiozknn.github.io/kiyiya-vuranlar/"
-	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Brooto · Gentle Sea Waves · brooto.itch.io · CC0"]
+	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Brooto · Gentle Sea Waves · brooto.itch.io · CC0",
+		"Nox Sound · Essentials Series · nox-sound-design.itch.io · CC0", "Ci · 400 Sounds Pack · ci.itch.io · CC0",
+		"martinpufin, RorySmith, kaoss012 · radio aporee · archive.org · Public Domain", "BlondPanda · Freesound · CC0"]
 	ortak.menude = func() -> bool: return mod != "sahne" and arayuz.mod in ["menu", "duraklat"]
 	ortak.alt_ekran = func() -> bool: return arayuz.mod == "nasil"
 	ortak.paylas = _paylas_metni
@@ -401,6 +403,7 @@ func _gorunum_guncelle(dt: float) -> void:
 	if dunya == null:
 		return
 	ses.muzik_guncelle(dunya.gece() and mod != "son", dt, 0.55 if mod == "duraklat" else 1.0)
+	ses.ortam(dunya, dt, mod in ["oyun", "sahne"], mod == "oyun")
 	sahne.hayalet = []
 	if mod == "sahne":
 		arayuz._bildirim = arayuz._bildirim.filter(func(b: Dictionary) -> bool: b["omur"] = maxf(b["omur"], 1.6); return true)      # haberler sahneden sonra okunsun
@@ -452,14 +455,15 @@ func _olaylari_isle() -> void:
 		var p: Vector2 = o.get("p", Vector2.ZERO)
 		match o["tur"]:
 			"topladi":
-				ses.cal("topla", randf_range(0.95, 1.15))
+				ses.cal("topla", randf_range(0.95, 1.15), -7.0)
+				ses.malzeme(o["esyalar"])
 				var parcalar: Array = []
 				for e: String in o["esyalar"]:
 					parcalar.append("+%d %s" % [int(o["esyalar"][e]), Veri.ESYALAR[e]["ad"]])
 				sahne.yazi(p, ", ".join(parcalar), Renk.KAGIT)
 				sahne.parcacik(p, Renk.KUM, 5, 70.0)
 			"agac_devrildi":
-				ses.cal("kes", 0.7)
+				ses.cal("devrildi")
 				sahne.parcacik(p + Vector2(0, -26), Renk.ORMAN, 14, 160.0)
 				_sarsinti = maxf(_sarsinti, 0.25)
 			"uretti":
@@ -478,6 +482,7 @@ func _olaylari_isle() -> void:
 				sahne.yazi(dunya.oyuncular[int(o["oyuncu"])]["p"], "-%d" % maxi(1, int(round(float(o["miktar"])))), Renk.TEHLIKE)
 			"toslama":
 				arayuz.flas()
+				ses.cal("vurdu", 0.75)
 				_sarsinti = 1.0
 				sahne.parcacik(p, Renk.KUM_KOYU, 16, 200.0)
 			"kiskac":
@@ -486,7 +491,7 @@ func _olaylari_isle() -> void:
 			"domuz_uyari":
 				ses.cal("uyari")
 			"vurdu":
-				ses.cal("kes", 1.3)
+				ses.cal("vurdu")
 				sahne.parcacik(p, Renk.TEHLIKE, 8, 140.0)
 			"bayildi":
 				var kim := "Bayıldın!" if oyuncu_sayisi == 1 else "%d. oyuncu bayıldı! Kaldırın!" % (int(o["oyuncu"]) + 1)
@@ -515,11 +520,13 @@ func _olaylari_isle() -> void:
 				ses.cal("gece")
 				arayuz.bildir("Gece çöktü. Ateş ısıtır ama ışığı yengeçleri çeker.", Renk.SUSUZ)
 			"gemi":
+				ses.cal("gemi")
 				arayuz.bildir("Ufukta bir gemi! " + ("İşaret ateşini yak." if not dunya.isaret().is_empty() else "Tepede işaret ateşi olsaydı görürdü."), Renk.ALTIN)
 			"gemi_gitti":
 				arayuz.bildir("Gemi uzaklaştı. İki gece sonra yine geçer.", Renk.SUSUZ)
 			"isaret_yandi":
 				ses.cal("kapi", 0.8)
+				ses.cal("ates", 0.8)
 				sahne.parcacik(p, Renk.ALTIN, 24, 220.0)
 				arayuz.bildir("İşaret yandı! Işık domuzları da çekiyor.", Renk.ATES)
 			"isaret_devrildi":
@@ -530,6 +537,7 @@ func _olaylari_isle() -> void:
 			"isaret_sondu":
 				arayuz.bildir("İşaret söndü! Kütük at.", Renk.TEHLIKE)
 			"mesale_yandi":
+				ses.cal("ates", 1.2)
 				arayuz.bildir("Meşale yandı.", Renk.ALTIN)
 			"ates_sondu":
 				if dunya.gece():
@@ -553,7 +561,7 @@ func _olaylari_isle() -> void:
 				for e: String in o["icerik"]:
 					adlar.append(Veri.ESYALAR[e]["ad"])
 				arayuz.bildir("Sandıktan: " + ", ".join(adlar), Renk.ALTIN)
-				ses.cal("kapi", 1.2)
+				ses.cal("sandik")
 			"icti":
 				ses.cal("su")
 			"yedi":
