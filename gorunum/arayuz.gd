@@ -175,7 +175,7 @@ func _baslik(merkez: Vector2, boy: int) -> void:
 func _menu(e: Vector2) -> void:
 	draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.12))
 	var x := e.x * 0.5
-	_panel(Rect2(x - 230, 236, 460, 354 + (66 if kayit_var else 0) - (0 if not web else 56)), Color(0.165, 0.13, 0.21, 0.55))
+	_panel(Rect2(x - 230, 236, 460, 354 + (66 if kayit_var else 0)), Color(0.165, 0.13, 0.21, 0.55))
 	_baslik(Vector2(x, 150), 72)
 	_yazi(Vector2(x - 400, 196), "Gemi battı. Sal kur ya da geçen gemiyi çağır.", 22, Renk.KAGIT, 800, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	var y := 250.0
@@ -200,7 +200,8 @@ func _menu(e: Vector2) -> void:
 	_yazi(Vector2(x - 225, y + 12), bilgi, 15, Renk.KAGIT, 450, HORIZONTAL_ALIGNMENT_CENTER, 4)
 	y += 28
 	if not web:
-		_dugme(Rect2(x - w * 0.25, y, w * 0.5, 44), "Çıkış", "cikis", null, 20)
+		_dugme(Rect2(x + w * 0.02, y, w * 0.48, 44), "Çıkış", "cikis", null, 20)
+	_dugme(Rect2(x - w * (0.25 if web else 0.5), y, w * 0.48, 44), "Hikâye", "hikaye", null, 20)
 	_yazi(Vector2(16, e.y - 16), "1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", 16, Renk.KAGIT, -1, HORIZONTAL_ALIGNMENT_LEFT, 5)
 
 

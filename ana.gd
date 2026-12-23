@@ -27,6 +27,9 @@ var _kayit_t := 0.0
 
 var dokun: CanvasLayer # telefon tuşları
 var ortak: CanvasLayer             # dil, ses seviyesi, paylaşma
+var ara: CanvasLayer               # ara sahne bantları ve yazısı
+var sahneler
+var ek_isik: Array = []            # ara sahnede ışık: Vector3(dünya x, y, yarıçap)
 
 
 func _ready() -> void:
@@ -56,10 +59,13 @@ func _ready() -> void:
 	ortak.taban = 1.5
 	ortak.adres = "https://furkiozknn.github.io/kiyiya-vuranlar/"
 	ortak.kaynak = ["Abstraction · FREE Music Loop Bundle · tallbeard.itch.io · CC0", "Brooto · Gentle Sea Waves · brooto.itch.io · CC0"]
-	ortak.menude = func() -> bool: return arayuz.mod in ["menu", "duraklat"]
+	ortak.menude = func() -> bool: return mod != "sahne" and arayuz.mod in ["menu", "duraklat"]
 	ortak.alt_ekran = func() -> bool: return arayuz.mod == "nasil"
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
+	ara = preload("res://gorunum/ara_sahne.gd").new()
+	add_child(ara)
+	sahneler = preload("res://gorunum/ara_sahneler.gd").new(self)
 	_ayar_yukle()
 	if _args.has("boyut"):
 		var b: PackedStringArray = str(_args["boyut"]).split("x")
@@ -119,7 +125,12 @@ func _istek(eylem: String, veri: Variant) -> void:
 	ses.cal("tik")
 	match eylem:
 		"yeni":
-			yeni_oyun(int(veri))
+			if int(veri) == 1 and _args.is_empty() and ara.ilk("giris"):
+				sahneler.giris(yeni_oyun.bind(1))
+			else:
+				yeni_oyun(int(veri))
+		"hikaye":
+			sahneler.giris(_menuye_don)
 		"devam":
 			if _kayit_yukle():
 				_oyunu_ac()
@@ -370,8 +381,17 @@ func _process(dt: float) -> void:
 		dunya.adim(dt, g)
 		_olaylari_isle()
 		_kayit_t += dt
+		var olay: Array = dunya.olaylar.map(func(o: Dictionary) -> String: return o["tur"])
 		if dunya.bitti:
-			_bitir()
+			if _args.is_empty() and not _oto:
+				sahneler.kacis(_bitir)
+			else:
+				_bitir()
+		elif oyuncu_sayisi == 1 and _args.is_empty() and not _oto:
+			for ad: Array in [["uyandi", "bayilma"], ["gemi", "gemi"], ["gece", "gece"]]:
+				if ad[0] in olay and ara.ilk(ad[1]):
+					sahneler.call(ad[1], func() -> void: _tuslar = {})
+					break
 	_basildi = {}
 	_gorunum_guncelle(dt)
 
@@ -381,6 +401,8 @@ func _gorunum_guncelle(dt: float) -> void:
 		return
 	ses.muzik_guncelle(dunya.gece() and mod != "son", dt, 0.55 if mod == "duraklat" else 1.0)
 	sahne.hayalet = []
+	if mod == "sahne":
+		arayuz._bildirim = arayuz._bildirim.filter(func(b: Dictionary) -> bool: b["omur"] = maxf(b["omur"], 1.6); return true)      # haberler sahneden sonra okunsun
 	if mod in ["oyun", "duraklat"]:
 		for i in dunya.oyuncular.size():
 			var id: String = arayuz.yerlesen[i]
@@ -404,6 +426,9 @@ func _gorunum_guncelle(dt: float) -> void:
 				isiklar.append(Vector3((ct * (y["p"] as Vector2)).x, (ct * (y["p"] as Vector2)).y, Veri.ATES_SICAKLIK_R * 1.25 * z * titre))
 			elif y["tur"] == "isaret" and float(y["yakit"]) > 0.0:
 				isiklar.push_front(Vector3((ct * (y["p"] as Vector2)).x, (ct * (y["p"] as Vector2)).y, 460.0 * z))
+		for e: Vector3 in ek_isik:
+			var ep: Vector2 = ct * Vector2(e.x, e.y)
+			isiklar.push_front(Vector3(ep.x, ep.y, e.z * z))
 		if dunya.gemi_var():
 			var gp: Vector2 = ct * dunya.gemi_konum()
 			isiklar.push_front(Vector3(gp.x, gp.y, 190.0 * z))

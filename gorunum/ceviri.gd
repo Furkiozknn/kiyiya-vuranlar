@@ -2,6 +2,22 @@ extends RefCounted
 ## Türkçe metin -> İngilizcesi. Biçim dil.gd içinde anlatılır.
 
 const TABLO := [
+	["Geç", "Skip"], ["Hikâye", "Story"],
+	["Fırtına gemiyi yana yatırdı. Yardım çığlıklarını yalnız dalgalar duydu.", "The storm rolled the ship over. Only the waves heard the cries."],
+	["Sabah kumsalda uyandın. Gemiden geriye birkaç tahta kalmış.", "You woke up on the beach. All that is left of the ship is a few planks."],
+	["Ormanın ardında bir tepe var, tepede taştan bir ateş yeri. Sen ilk değilsin.", "Past the forest there is a hill, and on it a stone fire ring. You are not the first."],
+	["Geceleri ateş seni ısıtır. Işığı da ötekileri çağırır.", "At night the fire keeps you warm. Its light calls the others."],
+	["İlk gece. Kum soğuyor, karanlıkta ince ayak sesleri var.", "The first night. The sand turns cold, and tiny footsteps move in the dark."],
+	["Ufukta bir ışık. Buradan gemi geçiyor.", "A light on the horizon. Ships do pass here."],
+	["Tepedeki ateş yansa seni görürler. Şimdi yak!", "They will see you if the hilltop fire burns. Light it now!"],
+	["Tepedeki taş halka bunun için. Bir dahaki geçişe hazır ol.", "That is what the stone ring on the hill is for. Be ready next time."],
+	["Gözlerin karardı. Uyandığında yine sabahtı.", "Everything went dark. When you woke up, it was morning again."],
+	["Ada acele etmiyor. Sen de adım adım git.", "The island is in no hurry. Take it one step at a time."],
+	["Gemi rotasını kırdı. Ateşini gördüler.", "The ship changed course. They saw your fire."],
+	["Arkanda bir ada kaldı, tepesinde hâlâ yanan bir ateş.", "Behind you is an island, with a fire still burning on its hill."],
+	["Sal tuttu. Rüzgâr arkandan itiyor.", "The raft holds. The wind is at your back."],
+	["Ada önce küçüldü, sonra bir çizgi oldu. Dönüp bakmadın.", "The island shrank, then it was a line. You did not look back."],
+	["Ada önce küçüldü, sonra bir çizgi oldu. Kimse arkasına bakmadı.", "The island shrank, then it was a line. Nobody looked back."],
 	["Açık", "On"],
 	["Kapalı", "Off"],
 	["açık", "on"],

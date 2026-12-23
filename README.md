@@ -69,6 +69,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.6.2`: tablette akıcılık: ada, nesneler ve hayvanlar toplu çiziliyor, yavaş aygıtta çözünürlük kendiliğinden iner (Görüntü: Otomatik / Net / Hafif). Üretim listesi açıkken can, açlık ve su görünür kalır, duraklatınca düğmeler görev kartını örtmez. Dik tutunca uyarı oyunu durdurur ve oyuna girmeyi engellemez, Android geri tuşu duraklatır, menüde sürüm yazar.
 - `v0.6.3`: Android geri tuşu oyun başlar başlamaz da duraklatır, sayfadan çıkarmaz.
 - `v0.7.0`: kayıttan deniz sesi; "Nasıl oynanır" sayfasını köşe düğmeleri örtmez, geri tuşu menüye döner. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+- `v0.8.0`: kısa ara sahneler: batan gemi, adada ilk gece, ufukta ilk gemi ve salla ya da gemiyle kaçış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
 
 ## Lisans
 

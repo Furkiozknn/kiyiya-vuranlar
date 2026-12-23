@@ -38,6 +38,7 @@ Oyun hakkında:
 
   Neden: rakip yorumlarındaki zorluk şikâyeti iki uçta ("tehlike yok" ve "fazla cezalandırıcı"); tek ayar ikisine birden cevap veremiyordu.
 - **Hedef süre:** 20-30 dakika.
+- **Ara sahneler (0.8):** batan gemi (giriş; ilk tek kişilik oyunda bir kez, sonra menüde Hikâye), ilk gece, ilk gemi ve ilk bayılma (birer kez), salla ya da gemiyle kaçış. Kod `gorunum/ara_sahneler.gd`, bant ve yazı `gorunum/ara_sahne.gd`; kamera `sahne.cekim`, ek çizim `sahne.ek`. Dokunma ya da tuş geçer; iki kişilikte yalnız kaçış sahnesi oynar, bayraklı otomatik koşularda hiçbiri oynamaz.
 - **İki kişi:** aynı ekranda, ortak çanta, paylaşılan ve uzaklaşan kamera. Bayılan arkadaş kaldırılabilir.
 
 ## Dosyalar
@@ -109,3 +110,6 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.7.0 (23.12.2026)
 - Kayıttan deniz sesi; "Nasıl oynanır" sayfasını köşe düğmeleri örtmez, geri tuşu menüye döner. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
+
+## v0.8.0 (23.12.2026)
+- Kısa ara sahneler: batan gemi, adada ilk gece, ufukta ilk gemi ve salla ya da gemiyle kaçış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.

@@ -9,6 +9,8 @@ var zaman := 0.0
 var yazilar_acik := true
 var sabit_zoom := 0.0 # >0 ise kamera bu yakınlıkta kalır (tanıtım görseli)
 var parcaciklar: Array = [] # {p, v, omur, renk, r}
+var cekim = null # ara sahne kamerası: Vector3(x, y, yakınlık); null: oyunun kendi kamerası
+var ek := Callable() # ara sahnede dünyaya eklenen çizim: (CanvasItem)
 var hayalet: Array = [] # yeri seçilen yapı: {tur, p, uygun, oyuncu}
 var _yazilar: Array = [] # {p, metin, omur, renk}
 const Kayit := preload("kayit.gd")
@@ -68,6 +70,10 @@ func _process(dt: float) -> void:
 		hedef_zoom = sabit_zoom
 	var z := lerpf(kamera.zoom.x, hedef_zoom, minf(1.0, dt * 3.0))
 	kamera.zoom = Vector2(z, z)
+	kamera.position_smoothing_enabled = cekim == null
+	if cekim != null:
+		kamera.position = Vector2(cekim.x, cekim.y)
+		kamera.zoom = Vector2(cekim.z, cekim.z)
 	for p: Dictionary in parcaciklar:
 		p["p"] += p["v"] * dt
 		p["v"] *= 0.92
@@ -241,6 +247,8 @@ func _katman_ciz() -> void:
 		var gp := dunya.gemi_konum()
 		if alan.grow(120.0).has_point(gp):
 			Cizim.gemi(c, gp, zaman, dunya.gemi_gordu)
+	if ek.is_valid():
+		ek.call(c)
 	var liste: Array = []
 	for n: Dictionary in dunya.nesneler:
 		if (n["var"] or n["tur"] in ["agac", "palmiye", "cali", "meyve_cali", "yuva"]) and alan.has_point(n["p"]):
@@ -293,7 +301,7 @@ func _katman_ciz() -> void:
 		c.draw_circle(hp, float(Dunya.YAPI_R[y["tur"]]) + 12.0, Color(renk, 0.28))
 		c.draw_arc(hp, float(Dunya.YAPI_R[y["tur"]]) + 12.0, 0, TAU, 32, renk, 3.0, true)
 	# Hedef vurgusu: etkileşilebilir en yakın şeyin altında ince halka.
-	for i in dunya.oyuncular.size():
+	for i in dunya.oyuncular.size() if cekim == null else 0:
 		var o: Dictionary = dunya.oyuncular[i]
 		if o["baygin"]:
 			continue
@@ -302,7 +310,7 @@ func _katman_ciz() -> void:
 		if hp.x > -9000.0:
 			c.draw_arc(hp + Vector2(0, 6), 22.0 + sin(zaman * 5.0) * 2.0, 0, TAU, 28, Color(Renk.OYUNCU[i % 2], 0.85), 2.5, true)
 	# Oyuncu işareti: ağaç altında kalsa da yeri görünsün.
-	for i in dunya.oyuncular.size():
+	for i in dunya.oyuncular.size() if cekim == null else 0:
 		var o: Dictionary = dunya.oyuncular[i]
 		var q: Vector2 = (o["p"] as Vector2) + Vector2(0, -50 - sin(zaman * 4.0) * 3.0)
 		var renk: Color = Renk.OYUNCU[i % 2]
