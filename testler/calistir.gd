@@ -506,6 +506,14 @@ func _market() -> void:
 	puan[0] = Veri.MARKET_ESIK[0]
 	dogru(m.al("matara") and m.engel(m.urun("matara")) == "sev", "kademe seviyesi")
 	dogru(m.al("sapka_bandana") and m.secili("sapka") == "sapka_bandana", "başlık takılır")
+	# Efsane ürün parayla değil başarıyla açılır.
+	var tamam := []
+	m.basari = func(id: String) -> bool: return id in tamam
+	var once: int = m.para()
+	dogru(m.engel(m.urun("sapka_korsan")) == "kosul" and not m.al("sapka_korsan"), "efsane ürün parayla alınmaz")
+	tamam.append("sapka_korsan")
+	dogru(m.al("sapka_korsan") and m.para() == once and m.secili("sapka") == "sapka_korsan" and not m.al("alev_deniz"), "başarıyla parasız gelir")
+	dogru(Veri.MARKET.all(func(u: Dictionary) -> bool: return m.KD.has(u.get("kd", "")) and (u.get("kd", "") == "e") == u.has("kosul") and u.has("kd") == u.get("ozel", false)), "kademeler geçerli")
 	m.free()
 	# Boş market oyunu değiştirmez.
 	var a := _yeni(5)

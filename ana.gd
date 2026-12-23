@@ -94,6 +94,7 @@ func _market_kur() -> void:
 	market.para_adi = "kabuk"
 	market.esikler = Veri.MARKET_ESIK
 	market.puan = func() -> int: return int(market.depo.get("puan", 0))
+	market.basari = _basari
 	market.para_yolu = "Kabuk kumsalda, sandıklarda ve kaçışta kazanılır."
 	market.puan_yolu = "Her sabah 10, her üretim 1, adadan kaçış 50 puan. Seviye yükseldikçe yeni ürün açılır."
 	market.kaydet = _ayar_kaydet
@@ -120,7 +121,17 @@ func _getirilen() -> Dictionary:
 	return c
 
 
+## Efsane ürünün başarısı tamam mı: bir adadan ya da bütün adalardan kaçmış olmak.
+func _basari(id: String) -> bool:
+	return rekorlar.size() >= (1 if id == "alev_deniz" else Veri.ADA_SIRA.size())
+
+
+func _efsaneler() -> Array:
+	return Veri.MARKET.filter(func(u: Dictionary) -> bool: return u.get("kd", "") == "e" and _basari(u["id"])).map(func(u: Dictionary) -> String: return u["ad"])
+
+
 func _giydir() -> void:
+	Cizim.alev = market.secili("alev")
 	for o: Dictionary in dunya.oyuncular:
 		o["sapka"] = market.secili("sapka")
 		o["papagan"] = market.adet("papagan") > 0
@@ -662,11 +673,12 @@ func _bitir() -> void:
 	market.para_ekle(kazanc)
 	_puan(Veri.PUAN_KACIS)
 	_ayar_kaydet()
-	var acilan: Array = market.acilanlar(_puan_bas, market.puan.call()).slice(0, 3).map(func(a: String) -> String: return tr(a))
+	var eski_efsane := _efsaneler()
 	var yeni_rekor: bool = not _oto and (not rekorlar.has(tur) or dunya.t < float(rekorlar[tur]))
 	if yeni_rekor:
 		rekorlar[tur] = dunya.t
 		_ayar_kaydet()
+	var acilan: Array = (_efsaneler().filter(func(a: String) -> bool: return a not in eski_efsane) + market.acilanlar(_puan_bas, market.puan.call())).slice(0, 3).map(func(a: String) -> String: return tr(a))
 	arayuz.bitis({"ada": tur, "rekor": yeni_rekor, "gun": g, "dakika": int(dunya.t / 60.0), "toplanan": s["toplanan"], "uretilen": s["uretilen"],
 		"avlanan": s["avlanan"], "bayilma": s["bayilma"], "derece": derece, "yol": dunya.kacis_yolu, "oyuncu": oyuncu_sayisi,
 		"kabuk": kazanc, "sev": market.sev(), "yeni": ", ".join(acilan)})
@@ -753,7 +765,7 @@ func _otomatik_baslat() -> void:
 		_ekran_al()
 		return
 	if _args.get("mod", "") == "kabuk": # kumsalda kabuk, başlık ve papağan
-		market.depo.merge({"al": {"papagan": 1, "sapka_kaptan": 1}, "sec": {"sapka": "sapka_kaptan"}}, true)
+		market.depo.merge({"al": {"papagan": 1, "sapka_korsan": 1, "alev_deniz": 1}, "sec": {"sapka": "sapka_korsan", "alev": "alev_deniz"}}, true)
 		yeni_oyun(1, 3)
 		dunya.oyuncular[0]["p"] = (dunya.kabuklar[1]["p"] as Vector2) + Vector2(50, 0)
 		await _bekle(1.0)

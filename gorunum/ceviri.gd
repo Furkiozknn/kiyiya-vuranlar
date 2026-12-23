@@ -2,6 +2,22 @@ extends RefCounted
 ## Türkçe metin -> İngilizcesi. Biçim dil.gd içinde anlatılır.
 
 const TABLO := [
+	["Standart", "Standard"],
+	["Nadir", "Rare"],
+	["Altın", "Gold"],
+	["Efsane", "Legendary"],
+	["erken açılır", "opens early"],
+	["seviye atladıkça açılır", "opens as you level up"],
+	["en gösterişlileri", "the flashiest"],
+	["parayla alınmaz, başarıyla açılır", "not for sale, earned by a feat"],
+	["Bunun için: {}", "To get this: {}"],
+	["Al", "Get"],
+	["Yakamoz ateşi", "Sea-glow fire"],
+	["Görünüş: kamp ateşi turkuaz alevle yanar.", "Look: the campfire burns with a turquoise flame."],
+	["Bir adadan kaç", "Escape from an island"],
+	["Korsan şapkası", "Pirate hat"],
+	["Görünüş: başında altın şeritli korsan şapkası olur.", "Look: you wear a pirate hat with gold trim."],
+	["Bütün adalardan kaç", "Escape from every island"],
 	["Market", "Market"],
 	["MARKET", "MARKET"],
 	["Standart ürünler", "Standard items"],

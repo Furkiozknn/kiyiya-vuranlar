@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.11.0 (23.12.2026: market)  
+**Sürüm:** 0.12.0 (23.12.2026: market kademeleri)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -134,3 +134,8 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Tek seferlikler yeni oyunun başında harcanır (`Dunya.getir`), kalıcılar yarım kalan oyunda da işler. Ürünler ve kabuklar oyun kaydına yazılır (`esya`, `kabuk`); bu alanları olmayan kayıt da açılır.
 - `--ekran`, `--tikla` gibi denemeler `issiz_ayar.cfg`'ye artık yazmaz. Yeni denemeler: `--mod=market [--sekme=1]`, `--mod=kabuk`, `--mod=son`, `--mod=nasil`.
 - Tuzak: yalnız `draw_mesh` çizen katmanda Godot ağın konumunu sınıra saymıyor ve katmanı ekran dışı sanıp atlıyor; `_alt` için `canvas_item_set_custom_rect` verildi.
+
+## v0.12.0 (23.12.2026): market kademeleri
+- Ürün alanları `kd` ("n", "a", "e"; yoksa Standart) ve `kosul`. Efsane: `ana._basari(id)`, kaçılan ada sayısı `rekorlar` kaydından okunur; eski kaçışlar sayılır. Yeni açılan efsane bitiş ekranındaki "Markette yeni" satırına da yazılır.
+- Ateşin rengi `Cizim.alev`, başlık `sapka` grubu: yalnız görünüş. Eski ürün kimlikleri, fiyatlar ve kilitler değişmedi.
+- `--mod=kabuk` artık korsan şapkası ve yakamoz ateşiyle açılır.

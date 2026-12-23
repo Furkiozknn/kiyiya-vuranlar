@@ -33,7 +33,7 @@ Yapılar için yer seçersin: yürüyerek ya da fareyle taşı, E ya da tıklama
 - "Sıradaki" kartı her an ne yapılacağını ve eksik malzemeyi gösterir
 - Bayılınca oyun bitmez: ertesi sabah uyanırsın, çantanın bir kısmı gider (Rahat'ta hiç, Normal'de yarısı, Zor'da dörtte üçü)
 - Üç zorluk: Rahat, Normal, Zor. Açlık, su, soğuk, hayvan hasarı ve hayvan sayısı buna göre değişir
-- Market: kumsaldaki kabuklar üstünden geçince toplanır; standart ve özel ürünler, seviye kilidi ve alım sınırı vardır
+- Market: kumsaldaki kabuklar üstünden geçince toplanır; standart ve özel ürünler, seviye kilidi ve alım sınırı vardır. Dört kademe: Standart, Nadir, Altın ve yalnız başarıyla açılan Efsane
 - İki kişi aynı ekranda: ortak çanta, paylaşılan kamera, bayılan arkadaşı kaldırma
 - İlerleme tarayıcıda saklanır; görseller kodla üretilir, ada sesleri gerçek kayıt
 - Gündüz ve gece müziği: Abstraction (Tallbeard Studios), [FREE Music Loop Bundle](https://tallbeard.itch.io/music-loop-bundle), CC0
@@ -74,6 +74,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.9.0`: oyun tablette belirgin hızlandı (iki kişilik 24'ten 44 kareye). Kum, çimen, deniz ve dere dokulu; ağaç, taş ve palmiyeler daha ayrıntılı; gece ışığı sıcak. Kurallar ve kayıtlar aynı.
 - `v0.10.0`: gerçek ses kayıtları: kumda ve otta adım, balta, devrilen ağaç, yaban domuzu, gece böcekleri, orman kuşları, yağmur, kamp ateşi ve ufuktaki geminin düdüğü.
 - `v0.11.0`: market açıldı: 18 ürün, seviye kilidi ve alım sınırı var, kumsaldan toplanan deniz kabuğuyla alınır. Kıyı ağı, taş ocak, işaret aynası, kütük kızağı, papağan ve üç başlık bu oyuna özel. Yarım kalan oyunun ve rekorların durur.
+- `v0.12.0`: marketteki ürünler dört kademeye ayrıldı: Standart, Nadir, Altın ve Efsane. İki yeni Efsane ürün kabukla alınmaz, başarıyla açılır: bir adadan kaçınca turkuaz yanan yakamoz ateşi, bütün adalardan kaçınca korsan şapkası. Aldıkların ve kabukların durur
 
 ## Lisans
 

@@ -377,6 +377,10 @@ static func tas_halka(c, p: Vector2) -> void:
 		c.draw_circle(q, 6.5, Renk.KAGIT_KOYU if i % 2 else Renk.KAYA)
 
 
+static var alev := "" # marketten: kamp ateşinin rengi
+const ALEV := {"": [Renk.ATES, Renk.ALTIN, Color("fff1c1")], "alev_deniz": [Color("1fb5a8"), Color("6ff0d2"), Color("eafff6")]}
+
+
 static func ates(c, p: Vector2, yakit: float, z: float) -> void:
 	for i in 8:
 		var a := TAU * i / 8.0
@@ -389,11 +393,11 @@ static func ates(c, p: Vector2, yakit: float, z: float) -> void:
 		c.draw_circle(p, 6.0, Color("8a8580"))
 		return
 	var guc := clampf(yakit / Veri.ATES_YAKIT_GUN, 0.35, 1.0)
-	c.draw_circle(p, 34.0 * guc, Color(1.0, 0.6, 0.25, 0.12))
+	c.draw_circle(p, 34.0 * guc, Color(1.0, 0.6, 0.25, 0.12) if alev == "" else Color(0.2, 0.95, 0.8, 0.16))
 	for i in 3:
 		var h := (22.0 - i * 6.0) * guc * (1.0 + sin(z * 9.0 + i * 2.0) * 0.12)
 		var w := (9.0 - i * 2.2) * guc
-		var renk: Color = [Renk.ATES, Renk.ALTIN, Color("fff1c1")][i]
+		var renk: Color = ALEV[alev][i]
 		var alev := PackedVector2Array([p + Vector2(-w, 0), p + Vector2(sin(z * 7.0 + i) * 2.0, -h), p + Vector2(w, 0), p + Vector2(0, w * 0.5)])
 		c.draw_colored_polygon(alev, renk)
 
@@ -491,6 +495,14 @@ static func baslik(c, ad: String, p: Vector2, s: float) -> void:
 			c.draw_colored_polygon(cokgen(p + Vector2(0, -3) * s, 10.5 * s, 14, 0.0, 0.0, 0), Renk.KAGIT)
 			c.draw_rect(Rect2(p + Vector2(-9, 2) * s, Vector2(18, 3) * s), Renk.ALTIN)
 			c.draw_circle(p + Vector2(0, -2) * s, 2.4 * s, Renk.ALTIN)
+		"sapka_korsan":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-16, 3) * s, p + Vector2(-12, -5) * s, p + Vector2(-5, -9) * s, p + Vector2(0, -11) * s, p + Vector2(5, -9) * s, p + Vector2(12, -5) * s, p + Vector2(16, 3) * s, p + Vector2(0, 6) * s]), Color("2a1c38"))
+			c.draw_polyline(PackedVector2Array([p + Vector2(-16, 3) * s, p + Vector2(-12, -5) * s, p + Vector2(-5, -9) * s, p + Vector2(0, -11) * s, p + Vector2(5, -9) * s, p + Vector2(12, -5) * s, p + Vector2(16, 3) * s]), Renk.ALTIN, 1.8 * s)
+			c.draw_line(p + Vector2(-4.5, 2.5) * s, p + Vector2(4.5, -0.5) * s, Renk.KAGIT, 1.5 * s)
+			c.draw_line(p + Vector2(4.5, 2.5) * s, p + Vector2(-4.5, -0.5) * s, Renk.KAGIT, 1.5 * s)
+			c.draw_circle(p + Vector2(0, -3.4) * s, 3.0 * s, Renk.KAGIT)
+			for k: float in [-1.0, 1.0]:
+				c.draw_circle(p + Vector2(k * 1.1, -3.6) * s, 0.75 * s, Color("2a1c38"))
 
 
 static func papagan(c, p: Vector2, yon: float) -> void:
@@ -598,7 +610,14 @@ static func urun(ct: Control, id: String, r: Rect2) -> void:
 			papagan(k, Vector2.ZERO, 1.0)
 			k.bas(ct)
 			return
-		"sapka_bandana", "sapka_cicek", "sapka_kaptan":
+		"alev_deniz":
+			for k in 7:
+				var a := k * TAU / 7.0
+				c.draw_circle(p + Vector2(cos(a) * 10.0, 7 + sin(a) * 5.0) * s, 3.2 * s, Renk.KAYA)
+			for k in 3:
+				var b := 1.0 - k * 0.28
+				c.draw_colored_polygon(PackedVector2Array([p + Vector2(-7 * b, 7) * s, p + Vector2(-5 * b, 7 - 10 * b) * s, p + Vector2(0, 7 - 21 * b) * s, p + Vector2(6 * b, 7 - 9 * b) * s, p + Vector2(7 * b, 7) * s]), ALEV[id][k])
+		"sapka_bandana", "sapka_cicek", "sapka_kaptan", "sapka_korsan":
 			c.draw_circle(p + Vector2(0, 5) * s, 9.0 * s, Renk.TEN)
 			baslik(c, id, p + Vector2(0, -1) * s, s * 1.15)
 	c.bas(ct)
