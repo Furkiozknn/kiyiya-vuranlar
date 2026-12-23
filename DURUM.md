@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.12.0 (23.12.2026: market kademeleri)  
+**Sürüm:** 0.12.1 (23.12.2026: kazanç düzeltmesi ve Android)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -139,3 +139,10 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Ürün alanları `kd` ("n", "a", "e"; yoksa Standart) ve `kosul`. Efsane: `ana._basari(id)`, kaçılan ada sayısı `rekorlar` kaydından okunur; eski kaçışlar sayılır. Yeni açılan efsane bitiş ekranındaki "Markette yeni" satırına da yazılır.
 - Ateşin rengi `Cizim.alev`, başlık `sapka` grubu: yalnız görünüş. Eski ürün kimlikleri, fiyatlar ve kilitler değişmedi.
 - `--mod=kabuk` artık korsan şapkası ve yakamoz ateşiyle açılır.
+
+## v0.12.1 (23.12.2026): kabuk düzeltmesi ve Android
+- Karakter testinin bulgusu düzeltildi: yeni ada açıp ilk günün 5 kabuğunu toplayarak sınırsız kabuk alınıyordu. İlk günün kabukları `dunya.bekler`'de tutulur (kayda yazılır), ilk sabah ya da kaçışta cüzdana geçer.
+- Android: `ortak.gd` geri tuşu (ana menüde çıkar, başka yerde Esc), arkaya atılınca duraklatma, paylaşma menüsü, "Görüntü" ayarı, gizlilik metni. Paket betiği `D:\Claude Code\android\godot-yap.py` (`--dene` hızlı deneme APK'sı); izin yok, satış kodu yok. Kullanılmayan dosya bulunmadı.
+- Paket adı `io.github.furkiozknn.kiyiyavuranlar`. Uygulamada iki kişi (klavye ister) ve Çıkış yok.
+- Telefon düzeltmeleri (altı oyunda ortak): geri ve ses tuşları klavye sayılmaz (`klavye()`; yoksa ekran düğmeleri kalkıyordu), kaynaklar penceresini açan dokunuş onu kapatmaz.
+- Galaxy Tab A7: tam çözünürlükte 60 kare/sn; dokunmatik, geri tuşu, arkaya atma ve kayıttan devam denendi. `_hareket_et` eğik kıyıda iki yana da kayar.

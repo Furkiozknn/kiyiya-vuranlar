@@ -49,7 +49,7 @@ func _ready() -> void:
 	arayuz.hedefler = sahne._hedef
 	ust.add_child(arayuz)
 	arayuz.istek.connect(_istek)
-	arayuz.web = OS.has_feature("web")
+	arayuz.web = OS.has_feature("web") or OS.has_feature("android")   # çıkış düğmesi yok
 	ses = preload("res://gorunum/ses.gd").new()
 	add_child(ses)
 	dokun = preload("res://gorunum/dokunmatik.gd").new()
@@ -66,6 +66,8 @@ func _ready() -> void:
 		"martinpufin, RorySmith, kaoss012 · radio aporee · archive.org · Public Domain", "BlondPanda · Freesound · CC0"]
 	ortak.menude = func() -> bool: return mod != "sahne" and arayuz.mod in ["menu", "duraklat"] and not market.acik
 	ortak.alt_ekran = func() -> bool: return arayuz.mod == "nasil" or market.acik
+	ortak.ana_menude = func() -> bool: return mod == "menu" and arayuz.mod == "menu" and not market.acik
+	ortak.ara_ver = func() -> void: _istek("duraklat", null)
 	ortak.paylas = _paylas_metni
 	add_child(ortak)
 	_market_kur()
@@ -337,6 +339,8 @@ func _tus_eylemi(k: int) -> void:
 			_istek("duraklat", null)
 		elif mod == "duraklat":
 			_istek("surdur", null)
+		elif mod == "son":
+			_istek("menu", null)
 		return
 	if mod == "menu" and arayuz.mod == "menu" and k in [KEY_ENTER, KEY_SPACE]:
 		_istek("devam" if arayuz.kayit_var else "yeni", 1)
@@ -583,11 +587,17 @@ func _olaylari_isle() -> void:
 			"uyudu":
 				arayuz.bildir("Barınakta sabaha kadar uyudun.", Renk.SUSUZ)
 			"kabuk":
-				market.para_ekle(int(o["n"]))
+				var ilk_gun := dunya.gun() == 1
+				if ilk_gun:
+					dunya.bekler += int(o["n"])
+				else:
+					market.para_ekle(int(o["n"]))
 				ses.cal("topla", 1.4, -6.0)
 				sahne.yazi(p, "+%d kabuk" % int(o["n"]), Renk.ALTIN)
 				sahne.parcacik(p, Renk.KOPUK, 6, 80.0)
-				if market.para() == int(o["n"]):
+				if ilk_gun and dunya.bekler == int(o["n"]):
+					arayuz.bildir("İlk günün kabukları ilk sabah cüzdana geçer.", Renk.ALTIN)
+				elif market.para() == int(o["n"]):
 					arayuz.bildir("Kabuklar menüdeki markette harcanır.", Renk.ALTIN)
 				_ayar_kaydet()
 			"merhem":
@@ -596,6 +606,10 @@ func _olaylari_isle() -> void:
 			"sabah":
 				_puan(Veri.PUAN_SABAH)
 				ses.cal("sabah")
+				if dunya.bekler > 0:
+					market.para_ekle(dunya.bekler)
+					arayuz.bildir("%d kabuk cüzdana geçti, menüdeki markette harcanır." % dunya.bekler, Renk.ALTIN)
+					dunya.bekler = 0
 				var hv: Dictionary = Veri.HAVALAR[o["hava"]]
 				arayuz.bildir("Gün %d: %s" % [int(o["gun"]), hv["ad"]], Renk.ALTIN)
 				if o["hava"] == "firtina":
@@ -670,7 +684,8 @@ func _bitir() -> void:
 		derece += ", hiç bayılmadan"
 	var tur := dunya.ada.tur
 	var kazanc: int = Veri.KABUK_KACIS[dunya.zorluk]
-	market.para_ekle(kazanc)
+	market.para_ekle(kazanc + dunya.bekler)
+	dunya.bekler = 0
 	_puan(Veri.PUAN_KACIS)
 	_ayar_kaydet()
 	var eski_efsane := _efsaneler()

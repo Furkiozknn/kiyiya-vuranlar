@@ -555,6 +555,9 @@ func _market() -> void:
 	dogru(int(c.canta.get("kutuk", 0)) == kutuk + 3, "kızak bir kütük fazla")
 	# Kayıt: ürünler ve kabuklar korunur, eski kayda kabuk serpilir.
 	c.kabuklar[2]["var"] = false
+	c.bekler = 3
+	var bk := _yeni(9)
+	dogru(bk.yukle(JSON.parse_string(JSON.stringify(c.sozluk()))) and bk.bekler == 3, "ilk günün bekleyen kabukları kayıtta durur")
 	var y := Dunya.new()
 	dogru(y.yukle(JSON.parse_string(JSON.stringify(c.sozluk()))) and y.guc("matara") == 2 and y.kabuklar.size() == c.kabuklar.size() and not y.kabuklar[2]["var"], "kayıtta ürün ve kabuk")
 	var eski := a.sozluk()

@@ -343,8 +343,10 @@ func _menu(e: Vector2) -> void:
 		y += 66
 	_dugme(Rect2(x - w * 0.5, y, w, 54), "Tek kişi", "yeni", 1, 24, not kayit_var)
 	y += 66
-	_dugme(Rect2(x - w * 0.5, y, w * 0.4, 54), "İki kişi", "yeni", 2, 20)
-	_dugme(Rect2(x - w * 0.06, y, w * 0.56, 54), "Market  ·  %d kabuk" % para, "market", null, 18)
+	var tek_ekran := OS.has_feature("android")      # iki kişi klavye ister
+	if not tek_ekran:
+		_dugme(Rect2(x - w * 0.5, y, w * 0.4, 54), "İki kişi", "yeni", 2, 20)
+	_dugme(Rect2(x - w * (0.5 if tek_ekran else 0.06), y, w * (1.0 if tek_ekran else 0.56), 54), "Market  ·  %d kabuk" % para, "market", null, 18)
 	y += 66
 	_dugme(Rect2(x - w * 0.5, y, w * 0.48, 48), "Nasıl oynanır", "nasil", null, 20)
 	_dugme(Rect2(x + w * 0.02, y, w * 0.48, 48), _ses_adi(), "ses", null, 20)
@@ -380,7 +382,7 @@ func _nasil(e: Vector2) -> void:
 	var satirlar := [
 		["Amaç", "Adadan kaç. İki yol var: sal yerinde salı kur ya da tepeden gemiyi çağır. İkisi için de ormanı ve tepeyi aç."],
 		["Toplama", "Bir şeye yönel ve E'yi basılı tut. Halka dolunca alırsın. Bazı işler alet ister."],
-		["Kabuklar", "Kumsaldaki kabuklar üstünden geçince toplanır, her sabah yenilenir. Menüdeki markette harcanır."],
+		["Kabuklar", "Kumsaldaki kabuklar üstünden geçince toplanır, her sabah yenilenir. İlk günün kabukları ilk sabah cüzdana geçer. Menüdeki markette harcanır."],
 		["Üretim", "Q üretim listesini açar. W/S ile seç, E ile yap. Yapının yerini yürüyerek ya da fareyle seç, E ya da tıkla: kur."],
 		["İşaret ateşi", "3., 5., 7. gün gecesi gemi geçer (fırtınada geçmez). Tepede ateşi yak, kütük atarak yanık tut. Domuzlar ateşi dağıtır: mızrakla kov."],
 		["Yemek ve su", "F en iyi yiyeceği yer. Çiğ et midene dokunur: ateşte pişir. Su için dere, palmiye ya da yağmur toplayıcı."],

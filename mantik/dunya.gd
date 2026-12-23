@@ -30,6 +30,7 @@ var kacis_yolu := "" # sal | isaret
 var _isaret_domuz_t := 0.0
 var esya: Dictionary = {} # marketten gelenler: kimlik -> kademe ya da kalan adet
 var kabuklar: Array = [] # {p, var}: kumsaldaki deniz kabukları
+var bekler := 0 # ilk gün toplanan kabuk; ilk sabah cüzdana geçer (yeni ada açıp bedava kabuk toplanmasın)
 ## Nesne ızgarası: hücre -> nesne indeksleri (yakın sorgular için).
 const KUR_MENZIL := 150.0 # yapı yeri seçilirken oyuncudan en çok uzaklık
 const YERSIZ := Vector2(-9999, -9999)
@@ -99,6 +100,7 @@ func getir(getirilen: Dictionary) -> void:
 ## Kumsala deniz kabuklarını serper. Kendi rastgeleliği var: ada ve eski kayıtlar değişmez.
 func kabuk_dok() -> void:
 	kabuklar = []
+	bekler = 0
 	var r := RandomNumberGenerator.new()
 	r.seed = ada.tohum * 31 + 7
 	var aralik := 260.0
@@ -483,9 +485,13 @@ func sicakta(p: Vector2) -> bool:
 	return false
 
 
-## Kayarak hareket: önce tam, sonra eksenlerden biri.
+## Kayarak hareket: önce tam, sonra eksenlerden biri, sonra eğik kıyı boyunca iki yana.
 func _hareket_et(p: Vector2, d: Vector2, r: float) -> Vector2:
-	for deneme: Vector2 in [d, Vector2(d.x, 0), Vector2(0, d.y)]:
+	if d.length() < 0.01:
+		return p
+	if gecilebilir(p, p + d, r):
+		return p + d
+	for deneme: Vector2 in [Vector2(d.x, 0), Vector2(0, d.y), d.rotated(0.6) * 0.8, d.rotated(-0.6) * 0.8]:
 		if deneme.length() < 0.01:
 			continue
 		var q := p + deneme
@@ -1317,7 +1323,7 @@ func sozluk() -> Dictionary:
 	return {"surum": 1, "tohum": ada.tohum, "ada": ada.tur, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
 		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys(),
-		"esya": esya.duplicate(), "kabuk": kabuklar.map(func(k: Dictionary) -> Array: return [k["p"].x, k["p"].y, k["var"]])}
+		"esya": esya.duplicate(), "bekler": bekler, "kabuk": kabuklar.map(func(k: Dictionary) -> Array: return [k["p"].x, k["p"].y, k["var"]])}
 
 
 ## Kayıttan yükler; bozuksa false döner ve durumu değiştirmez.
@@ -1410,6 +1416,7 @@ func yukle(v: Variant) -> bool:
 				yeni.kabuklar.append({"p": Vector2(float(k[0]), float(k[1])), "var": bool(k[2])})
 	if yeni.kabuklar.is_empty():
 		yeni.kabuk_dok()
+	yeni.bekler = clampi(int(v.get("bekler", 0)), 0, 99)
 	yeni.gemi_gordu = clampf(float(v.get("gemi", 0.0)), 0.0, 0.99)
 	yeni._gun_onceki = yeni.gun()
 	yeni._gece_onceki = yeni.gece()
@@ -1429,6 +1436,7 @@ func yukle(v: Variant) -> bool:
 	kesfedilen = yeni.kesfedilen
 	esya = yeni.esya
 	kabuklar = yeni.kabuklar
+	bekler = yeni.bekler
 	ist = yeni.ist
 	_izgara = yeni._izgara
 	_yakin = {}
