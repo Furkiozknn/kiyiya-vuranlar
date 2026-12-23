@@ -27,6 +27,8 @@ var _hedef: Array = []                          # oyuncu başına o karenin hede
 var _yengec := {}                               # [adım, kızgın] -> ağ
 var _yapi_ag := {}                              # değişmeyen yapılar: [tür, su] -> ağ
 
+var _kabuk_ag := {}                             # üç renk deniz kabuğu
+
 
 func kur(d: Dunya) -> void:
 	dunya = d
@@ -53,6 +55,8 @@ func kur(d: Dunya) -> void:
 		_alt = Node2D.new()
 		_alt.draw.connect(_alt_ciz)
 		add_child(_alt)
+		# Yalnız ağ çizilen katmanın sınırı ağın konumunu saymaz, ekran dışı sanılıp atlanır: sınır elle verilir.
+		RenderingServer.canvas_item_set_custom_rect(_alt.get_canvas_item(), true, Rect2(-3000, -3000, Ada.BOYUT.x + 6000, Ada.BOYUT.y + 6000))
 		katman = Node2D.new()
 		_ruzgar = ShaderMaterial.new()
 		_ruzgar.shader = preload("ruzgar.gdshader")
@@ -338,6 +342,15 @@ func _alt_ciz() -> void:
 		var gp := dunya.gemi_konum()
 		if gorunur().grow(120.0).has_point(gp):
 			Cizim.gemi(_alt, gp, zaman, dunya.gemi_gordu)
+	var alan := gorunur()
+	for i in dunya.kabuklar.size():
+		var kb: Dictionary = dunya.kabuklar[i]
+		if kb["var"] and alan.has_point(kb["p"]):
+			if not _kabuk_ag.has(i % 3):
+				var k := Kayit.new()
+				Cizim.kabuk(k, Vector2.ZERO, i, 1.1)
+				_kabuk_ag[i % 3] = k.ag()
+			_alt.draw_mesh(_kabuk_ag[i % 3], null, Transform2D(0.0, kb["p"]))
 	if ek.is_valid():
 		ek.call(_alt)
 

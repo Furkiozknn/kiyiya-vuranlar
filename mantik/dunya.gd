@@ -28,6 +28,8 @@ var zirve := Vector2.ZERO # işaret ateşinin yeri (tepede açık bir nokta)
 var gemi_gordu := 0.0 # 0..1: gemi işareti ne kadar gördü
 var kacis_yolu := "" # sal | isaret
 var _isaret_domuz_t := 0.0
+var esya: Dictionary = {} # marketten gelenler: kimlik -> kademe ya da kalan adet
+var kabuklar: Array = [] # {p, var}: kumsaldaki deniz kabukları
 ## Nesne ızgarası: hücre -> nesne indeksleri (yakın sorgular için).
 const KUR_MENZIL := 150.0 # yapı yeri seçilirken oyuncudan en çok uzaklık
 const YERSIZ := Vector2(-9999, -9999)
@@ -56,6 +58,8 @@ func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal", ada_turu: S
 	ucurum_acik = false
 	bitti = false
 	kesfedilen = {"kumsal": true}
+	esya = {}
+	kabuklar = []
 	_firtina_vurdu = {}
 	_izgara = {}
 	_yakin = {}
@@ -69,6 +73,50 @@ func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal", ada_turu: S
 		oyuncular.append(_yeni_oyuncu(ada.baslangic + Vector2(i * 40 - (oyuncu_sayisi - 1) * 20, 0)))
 	_gun_onceki = 1
 	_gece_onceki = false
+
+
+## Marketten alınan ürünün kademesi (0: yok).
+func guc(ad: String) -> int:
+	return int(esya.get(ad, 0))
+
+
+## Marketten getirilenlerle başla (kur'dan sonra bir kez).
+func getir(getirilen: Dictionary) -> void:
+	esya = getirilen.duplicate()
+	if guc("kumanya") > 0:
+		for o: Dictionary in oyuncular:
+			o["tok"] = 100.0
+			o["su"] = 100.0
+	for u: Array in [["odun", {"dal": 6, "tas": 3}], ["halat", {"ip": 2}], ["zift", {"mesale": 2}]]:
+		for e: String in u[1]:
+			if guc(u[0]) > 0:
+				canta[e] = int(canta.get(e, 0)) + int(u[1][e]) * guc(u[0])
+	if guc("takim") > 0:
+		aletler["bicak"] = true
+		aletler["balta"] = true
+
+
+## Kumsala deniz kabuklarını serper. Kendi rastgeleliği var: ada ve eski kayıtlar değişmez.
+func kabuk_dok() -> void:
+	kabuklar = []
+	var r := RandomNumberGenerator.new()
+	r.seed = ada.tohum * 31 + 7
+	var aralik := 260.0
+	for i in 6000:
+		if kabuklar.size() >= Veri.KABUK_SAYI:
+			break
+		if i % 1500 == 1499:
+			aralik *= 0.6
+		var p := Vector2(r.randf_range(0, Ada.BOYUT.x), r.randf_range(0, Ada.BOYUT.y))
+		if not ada.karada(p, 24.0) or ada.bolge(p) != "kumsal" or ada.kiyi_uzaklik(p) > 130.0:
+			continue
+		if kabuklar.any(func(k: Dictionary) -> bool: return p.distance_to(k["p"]) < aralik) \
+				or yakin_nesneler(p).any(func(k: int) -> bool: return p.distance_to(nesneler[k]["p"]) < engel_r(nesneler[k]) + 30.0):
+			continue
+		kabuklar.append({"p": p, "var": true})
+	kabuklar.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return ada.baslangic.distance_to(x["p"]) < ada.baslangic.distance_to(y["p"]))
+	for i in kabuklar.size():
+		kabuklar[i]["var"] = i < Veri.KABUK_SAYI / 2
 
 
 ## Seçili zorluğun ayarı.
@@ -281,6 +329,17 @@ func _zaman_olaylari() -> void:
 	if g != _gun_onceki:
 		_gun_onceki = g
 		olaylar.append({"tur": "sabah", "gun": g, "hava": hava()})
+		for k: Dictionary in kabuklar:
+			k["var"] = true
+		var gelen := {}
+		if guc("ag") > 0:
+			gelen["balik"] = 1
+		if guc("papagan") > 0:
+			gelen["meyve"] = 2
+		for e: String in gelen:
+			canta[e] = int(canta.get(e, 0)) + int(gelen[e])
+		if not gelen.is_empty():
+			olaylar.append({"tur": "topladi", "esyalar": gelen, "p": oyuncular[0]["p"]})
 		for y: Dictionary in yapilar:
 			if y["tur"] == "su_kabi":
 				y["su"] = mini(Veri.SU_KABI_KAPASITE, int(y["su"]) + 1)
@@ -353,14 +412,14 @@ func _oyuncu_adim(i: int, dt: float, g: Dictionary) -> void:
 	# İhtiyaçlar.
 	var hv := hava_veri()
 	o["tok"] = maxf(0.0, float(o["tok"]) - Veri.TOK_AZALMA * zr("ihtiyac") * dt)
-	o["su"] = maxf(0.0, float(o["su"]) - Veri.SU_AZALMA * float(hv["su_carpan"]) * zr("ihtiyac") * dt)
+	o["su"] = maxf(0.0, float(o["su"]) - Veri.SU_AZALMA * float(hv["su_carpan"]) * zr("ihtiyac") * (1.0 - 0.1 * guc("matara")) * dt)
 	var usuyor: bool = gece() and not sicakta(o["p"]) and not o["mesale"]
 	if o["tok"] <= 0.0 or o["su"] <= 0.0:
 		_hasar(i, Veri.ACLIK_HASAR * dt, "aclik")
 	elif o["tok"] > 50.0 and o["su"] > 50.0 and o["can"] < 100.0 and not usuyor:
 		o["can"] = minf(100.0, float(o["can"]) + Veri.CAN_YENILENME * dt)
 	if usuyor:
-		_hasar(i, Veri.SOGUK_HASAR * float(hv["soguk"]) * zr("soguk") * dt, "soguk")
+		_hasar(i, Veri.SOGUK_HASAR * float(hv["soguk"]) * zr("soguk") * (0.5 if guc("pelerin") > 0 else 1.0) * dt, "soguk")
 	# Hareket.
 	var h: Vector2 = g.get("hareket", Vector2.ZERO)
 	if h.length() > 1.0:
@@ -382,6 +441,10 @@ func _oyuncu_adim(i: int, dt: float, g: Dictionary) -> void:
 				yeni.y = (o["p"] as Vector2).y
 		o["p"] = yeni
 	_kesif(o["p"])
+	for k: Dictionary in kabuklar:
+		if k["var"] and (o["p"] as Vector2).distance_squared_to(k["p"]) < Veri.KABUK_R * Veri.KABUK_R:
+			k["var"] = false
+			olaylar.append({"tur": "kabuk", "p": k["p"], "n": 1})
 	# Yeme.
 	if g.get("ye", false):
 		ye(i)
@@ -560,7 +623,7 @@ func is_suresi(tur: String, idx: int) -> float:
 		"hayvan":
 			return float(Veri.HAYVANLAR[hayvanlar[idx]["tur"]].get("sure", 0.0))
 		"nesne":
-			return float(Veri.NESNELER[nesneler[idx]["tur"]]["sure"])
+			return float(Veri.NESNELER[nesneler[idx]["tur"]]["sure"]) * (0.75 if guc("eldiven") > 0 else 1.0)
 		"yapi":
 			return 0.6 if yapilar[idx]["tur"] != "barinak" else 1.0
 		"kiyi":
@@ -646,6 +709,7 @@ func _topla(i: int, idx: int) -> void:
 			ver[e] = [ic[e], ic[e]]
 		_ver(ver, n["p"])
 		olaylar.append({"tur": "sandik", "p": n["p"], "icerik": ic})
+		olaylar.append({"tur": "kabuk", "p": (n["p"] as Vector2) + Vector2(0, 26), "n": 2 if n.get("gunluk", false) else (3 if n.get("enkaz", false) else 5)})
 		return
 	_ver(v["ver"], n["p"])
 	n["dolu"] = false
@@ -653,6 +717,8 @@ func _topla(i: int, idx: int) -> void:
 		n["var"] = false
 	n["yenilen_t"] = t + float(v.get("yenilen", 1.0)) * Veri.GUN_SN
 	if n["tur"] == "agac":
+		if guc("kizak") > 0:
+			_ver({"kutuk": [1, 1]}, (n["p"] as Vector2) + Vector2(0, 26))
 		olaylar.append({"tur": "agac_devrildi", "p": n["p"]})
 
 
@@ -957,7 +1023,7 @@ func _isaret_adim(dt: float) -> void:
 	y["yakit"] = maxf(0.0, float(y["yakit"]) - dt * (1.4 if float(hava_veri()["yagmur"]) > 0.0 else 1.0))
 	if y["yakit"] <= 0.0:
 		olaylar.append({"tur": "isaret_sondu", "p": y["p"]})
-	gemi_gordu = minf(1.0, gemi_gordu + dt / Veri.ISARET_YANMA)
+	gemi_gordu = minf(1.0, gemi_gordu + dt / (Veri.ISARET_YANMA * (0.75 if guc("ayna") > 0 else 1.0)))
 	if gemi_gordu >= 1.0:
 		bitti = true
 		kacis_yolu = "isaret"
@@ -1138,6 +1204,8 @@ func _yapilar_adim(dt: float) -> void:
 			var carpan := float(hv["ates"])
 			if _barinakta(y["p"]):
 				carpan = 1.0
+			if guc("ocak") > 0:
+				carpan *= 0.5
 			y["yakit"] = maxf(0.0, float(y["yakit"]) - dt / Veri.GUN_SN * carpan)
 			if y["yakit"] <= 0.0:
 				olaylar.append({"tur": "ates_sondu", "p": y["p"]})
@@ -1158,6 +1226,12 @@ func _hasar(i: int, miktar: float, neden: String) -> void:
 	ist["hasar"] += miktar
 	if miktar >= 5.0:
 		olaylar.append({"tur": "hasar", "oyuncu": i, "neden": neden, "miktar": miktar})
+	if o["can"] <= 0.0 and guc("merhem") > 0:
+		esya["merhem"] = guc("merhem") - 1
+		o["can"] = Veri.MERHEM_CAN
+		o["hasar_t"] = 1.5
+		olaylar.append({"tur": "merhem", "oyuncu": i})
+		return
 	if o["can"] <= 0.0:
 		o["can"] = 0.0
 		o["baygin"] = true
@@ -1203,7 +1277,7 @@ func _sabaha_uyan() -> void:
 		if e in ["bez", "pusula"]:
 			continue
 		var n := int(canta[e])
-		var k := int(floor(n * zr("kayip")))
+		var k := int(floor(n * zr("kayip") * (1.0 - guc("sepet") / 3.0)))
 		if k > 0:
 			canta[e] = n - k
 			kayip[e] = k
@@ -1242,7 +1316,8 @@ func sozluk() -> Dictionary:
 		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"]})
 	return {"surum": 1, "tohum": ada.tohum, "ada": ada.tur, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
-		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys()}
+		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys(),
+		"esya": esya.duplicate(), "kabuk": kabuklar.map(func(k: Dictionary) -> Array: return [k["p"].x, k["p"].y, k["var"]])}
 
 
 ## Kayıttan yükler; bozuksa false döner ve durumu değiştirmez.
@@ -1325,6 +1400,16 @@ func yukle(v: Variant) -> bool:
 		for k: Variant in v["ist"]:
 			if yeni.ist.has(str(k)):
 				yeni.ist[str(k)] = v["ist"][k]
+	if v.get("esya") is Dictionary:
+		for u: Dictionary in Veri.MARKET:
+			if int(v["esya"].get(u["id"], 0)) > 0:
+				yeni.esya[u["id"]] = mini(int(v["esya"][u["id"]]), int(u["sinir"]))
+	if v.get("kabuk") is Array:
+		for k: Variant in v["kabuk"]:
+			if k is Array and (k as Array).size() >= 3:
+				yeni.kabuklar.append({"p": Vector2(float(k[0]), float(k[1])), "var": bool(k[2])})
+	if yeni.kabuklar.is_empty():
+		yeni.kabuk_dok()
 	yeni.gemi_gordu = clampf(float(v.get("gemi", 0.0)), 0.0, 0.99)
 	yeni._gun_onceki = yeni.gun()
 	yeni._gece_onceki = yeni.gece()
@@ -1342,6 +1427,8 @@ func yukle(v: Variant) -> bool:
 	orman_acik = yeni.orman_acik
 	ucurum_acik = yeni.ucurum_acik
 	kesfedilen = yeni.kesfedilen
+	esya = yeni.esya
+	kabuklar = yeni.kabuklar
 	ist = yeni.ist
 	_izgara = yeni._izgara
 	_yakin = {}

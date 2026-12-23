@@ -453,12 +453,16 @@ static func oyuncu(c, o: Dictionary, i: int, zaman: float, is_oran: float) -> vo
 	# Gövde ve baş
 	c.draw_colored_polygon(cokgen(q + Vector2(0, -2), 12.0, 12, 0.0, 0.0), renk)
 	c.draw_circle(q + Vector2(0, -16) + yon * 2.0, 8.5, Renk.TEN)
-	# Hasır şapka ya da bandana.
-	if i % 2 == 0:
+	# Marketten alınan başlık, yoksa hasır şapka ya da bandana.
+	if o.get("sapka", "") != "":
+		baslik(c, o["sapka"], q + Vector2(0, -20) + yon * 1.5, 1.0)
+	elif i % 2 == 0:
 		c.draw_colored_polygon(cokgen(q + Vector2(0, -20) + yon * 1.5, 12.0, 14, 0.0, 0.0, 0), Color("e7c06a"))
 		c.draw_colored_polygon(cokgen(q + Vector2(0, -22) + yon * 1.5, 6.5, 10, 0.0, 0.0, 0), Color("d4a94e"))
 	else:
 		c.draw_colored_polygon(cokgen(q + Vector2(0, -21) + yon * 1.5, 8.5, 10, 0.0, 0.0, 0), Color("2f7d8c"))
+	if o.get("papagan", false):
+		papagan(c, q + Vector2(-11.0 if yon.x >= 0.0 else 11.0, -12.0 + sin(zaman * 5.0) * 0.8), 1.0 if yon.x >= 0.0 else -1.0)
 	if o["mesale"]:
 		var el := q + Vector2(yon.x * 12.0 + 8.0, -6)
 		c.draw_line(el, el + Vector2(0, -16), Renk.GOVDE, 3.0)
@@ -469,7 +473,136 @@ static func oyuncu(c, o: Dictionary, i: int, zaman: float, is_oran: float) -> vo
 		c.draw_arc(q + Vector2(0, -40), 11.0, -PI / 2, -PI / 2 + TAU * is_oran, 24, Renk.KAGIT, 4.0)
 
 
+static func baslik(c, ad: String, p: Vector2, s: float) -> void:
+	match ad:
+		"sapka_bandana":
+			c.draw_colored_polygon(cokgen(p + Vector2(0, -1) * s, 9.0 * s, 12, 0.0, 0.0, 0), Renk.TEHLIKE)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(7, 0) * s, p + Vector2(15, -4) * s, p + Vector2(14, 5) * s]), Renk.TEHLIKE.darkened(0.2))
+			for k in 3:
+				c.draw_circle(p + Vector2(-5 + k * 5, -2 - (k % 2) * 3) * s, 1.3 * s, Renk.KAGIT)
+		"sapka_cicek":
+			c.draw_colored_polygon(cokgen(p, 8.5 * s, 12, 0.0, 0.0, 0), Color("6b4430"))
+			for k in 7:
+				var q := p + Vector2(cos(k * TAU / 7.0) * 9.0, sin(k * TAU / 7.0) * 6.5) * s
+				c.draw_circle(q, 3.4 * s, [Color("ff8fb0"), Renk.ALTIN, Renk.KAGIT][k % 3])
+				c.draw_circle(q, 1.2 * s, Renk.ATES)
+		"sapka_kaptan":
+			c.draw_colored_polygon(cokgen(p + Vector2(0, 3) * s, 10.0 * s, 14, 0.0, 0.0, 0), Renk.MUREKKEP)
+			c.draw_colored_polygon(cokgen(p + Vector2(0, -3) * s, 10.5 * s, 14, 0.0, 0.0, 0), Renk.KAGIT)
+			c.draw_rect(Rect2(p + Vector2(-9, 2) * s, Vector2(18, 3) * s), Renk.ALTIN)
+			c.draw_circle(p + Vector2(0, -2) * s, 2.4 * s, Renk.ALTIN)
+
+
+static func papagan(c, p: Vector2, yon: float) -> void:
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-2 * yon, 3), p + Vector2(-7 * yon, 11), p + Vector2(1 * yon, 5)]), Renk.DENIZ)
+	c.draw_colored_polygon(cokgen(p + Vector2(0, 1), 5.0, 10, 0.0, 0.0, 0), Renk.TEHLIKE)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4 * yon, -1), p + Vector2(1 * yon, 0), p + Vector2(-3 * yon, 6)]), Renk.ALTIN)
+	c.draw_circle(p + Vector2(1.5 * yon, -5), 3.6, Renk.TEHLIKE)
+	c.draw_circle(p + Vector2(2.4 * yon, -5.5), 1.0, Renk.KAGIT)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(4.5 * yon, -6.5), p + Vector2(8 * yon, -4), p + Vector2(4.5 * yon, -3.5)]), Renk.ALTIN)
+
+
+## Kumdaki deniz kabuğu: yelpaze, üç renk.
+static func kabuk(c, p: Vector2, tur: int, s: float = 1.0) -> void:
+	var renk: Color = [Color("ff9e8a"), Renk.KAGIT, Color("c79be0")][tur % 3]
+	c.draw_circle(p + Vector2(2, 4) * s, 9.0 * s, Renk.GOLGE)
+	var yel := PackedVector2Array([p + Vector2(0, 8) * s])
+	for k in 9:
+		var a := -PI + k * PI / 8.0
+		yel.append(p + Vector2(cos(a) * 10.5, sin(a) * 9.5 + (0.0 if k % 2 else 1.4)) * s)
+	c.draw_colored_polygon(yel, renk)
+	for k in 4:
+		var a := -PI * 0.86 + k * PI * 0.24
+		c.draw_line(p + Vector2(0, 7) * s, p + Vector2(cos(a) * 8.6, sin(a) * 7.8) * s, renk.darkened(0.28), 1.3 * s)
+	c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, 6) * s, p + Vector2(4, 6) * s, p + Vector2(2, 10) * s, p + Vector2(-2, 10) * s]), renk.darkened(0.15))
+
+
 # ---------------------------------------------------------------- arayüz simgeleri
+
+## Market kartındaki resim (ölçü: 15 birim yarıçap).
+static func urun(ct: Control, id: String, r: Rect2) -> void:
+	var c := preload("kayit.gd").new()
+	var p := r.get_center()
+	var s := r.size.x / 30.0
+	match id:
+		"kumanya":
+			c.draw_rect(Rect2(p + Vector2(-11, -5) * s, Vector2(13, 16) * s), Renk.TAHTA)
+			c.draw_rect(Rect2(p + Vector2(-11, -5) * s, Vector2(13, 4) * s), Renk.GOVDE)
+			c.draw_colored_polygon(cokgen(p + Vector2(7, 5) * s, 6.5 * s, 12, 0.0, 0.0), Renk.SU)
+			c.draw_rect(Rect2(p + Vector2(5, -6) * s, Vector2(4, 6) * s), Renk.SU.darkened(0.3))
+		"odun":
+			for k in 3:
+				c.draw_line(p + Vector2(-12, 7 - k * 6) * s, p + Vector2(12, 4 - k * 6) * s, Renk.GOVDE.lightened(k * 0.09), 5.0 * s)
+			c.draw_line(p + Vector2(-2, -11) * s, p + Vector2(1, 11) * s, Renk.KAGIT, 2.5 * s)
+		"halat":
+			esya_simge(c, "ip", p, s * 1.25)
+		"zift":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-10, -5) * s, p + Vector2(10, -5) * s, p + Vector2(8, 12) * s, p + Vector2(-8, 12) * s]), Renk.TAHTA)
+			c.draw_colored_polygon(cokgen(p + Vector2(0, -5) * s, 9.0 * s, 12, 0.0, 0.0), Color("4b3d5e"))
+			c.draw_line(p + Vector2(2, -4) * s, p + Vector2(7, -12) * s, Renk.GOVDE.lightened(0.2), 3.0 * s)
+			c.draw_circle(p + Vector2(7, -12) * s, 3.2 * s, Renk.ATES)
+		"takim":
+			alet_simge(c, "balta", p + Vector2(-4, 0) * s, s)
+			alet_simge(c, "bicak", p + Vector2(7, 3) * s, s * 0.8)
+		"merhem":
+			c.draw_rect(Rect2(p + Vector2(-9, -4) * s, Vector2(18, 15) * s), Color("e9ddf2"))
+			c.draw_rect(Rect2(p + Vector2(-10, -9) * s, Vector2(20, 5) * s), Renk.TAHTA)
+			c.draw_rect(Rect2(p + Vector2(-1.8, -1) * s, Vector2(3.6, 9) * s), Renk.TEHLIKE)
+			c.draw_rect(Rect2(p + Vector2(-4.5, 1.7) * s, Vector2(9, 3.6) * s), Renk.TEHLIKE)
+		"matara":
+			c.draw_colored_polygon(cokgen(p + Vector2(0, 2) * s, 10.5 * s, 16, 0.0, 0.0), Color("c9794a"))
+			c.draw_colored_polygon(cokgen(p + Vector2(0, 2) * s, 6.5 * s, 14, 0.0, 0.0), Color("e09a68"))
+			c.draw_rect(Rect2(p + Vector2(-3, -13) * s, Vector2(6, 6) * s), Renk.GOVDE)
+		"sepet":
+			c.draw_arc(p + Vector2(0, -1) * s, 10.0 * s, -PI, 0, 16, Renk.GOVDE, 2.5 * s)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-12, -2) * s, p + Vector2(12, -2) * s, p + Vector2(9, 12) * s, p + Vector2(-9, 12) * s]), Renk.TAHTA)
+			for k in 3:
+				c.draw_line(p + Vector2(-10.5 + k * 0.6, 1.5 + k * 3.6) * s, p + Vector2(10.5 - k * 0.6, 1.5 + k * 3.6) * s, Renk.GOVDE, 1.4 * s)
+		"eldiven":
+			c.draw_rect(Rect2(p + Vector2(-7, -3) * s, Vector2(13, 11) * s), Renk.ALTIN)
+			for k in 4:
+				c.draw_line(p + Vector2(-5.5 + k * 3.4, -3) * s, p + Vector2(-5.5 + k * 3.4, -10 + absf(k - 1.5)) * s, Renk.ALTIN, 3.0 * s)
+			c.draw_line(p + Vector2(6, 3) * s, p + Vector2(11, -2) * s, Renk.ALTIN, 3.4 * s)
+			c.draw_rect(Rect2(p + Vector2(-8, 8) * s, Vector2(15, 4) * s), Renk.TEHLIKE)
+		"ag":
+			for k in 5:
+				c.draw_line(p + Vector2(-12, -12 + k * 6) * s, p + Vector2(12, -12 + k * 6) * s, Renk.KAGIT_KOYU, 1.2 * s)
+				c.draw_line(p + Vector2(-12 + k * 6, -12) * s, p + Vector2(-12 + k * 6, 12) * s, Renk.KAGIT_KOYU, 1.2 * s)
+			esya_simge(c, "balik", p, s * 1.1)
+		"ocak":
+			for k in 7:
+				var a := k * TAU / 7.0
+				c.draw_circle(p + Vector2(cos(a) * 10.0, 5 + sin(a) * 6.0) * s, 3.6 * s, Renk.KAYA)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-6, 6) * s, p + Vector2(-4, -4) * s, p + Vector2(0, -13) * s, p + Vector2(5, -3) * s, p + Vector2(6, 6) * s]), Renk.ATES)
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-3, 6) * s, p + Vector2(0, -4) * s, p + Vector2(3, 6) * s]), Renk.ALTIN)
+		"pelerin":
+			c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4, -11) * s, p + Vector2(4, -11) * s, p + Vector2(12, 12) * s, p + Vector2(4, 9) * s, p + Vector2(-4, 12) * s, p + Vector2(-12, 9) * s]), Renk.KAGIT)
+			c.draw_line(p + Vector2(-1, -9) * s, p + Vector2(-4, 10) * s, Renk.KAGIT_KOYU.darkened(0.15), 1.5 * s)
+			c.draw_line(p + Vector2(2, -9) * s, p + Vector2(5, 8) * s, Renk.KAGIT_KOYU.darkened(0.15), 1.5 * s)
+			c.draw_circle(p + Vector2(0, -10) * s, 2.6 * s, Renk.ALTIN)
+		"ayna":
+			c.draw_colored_polygon(cokgen(p + Vector2(-1, -2) * s, 9.5 * s, 16, 0.0, 0.0), Renk.ALTIN)
+			c.draw_colored_polygon(cokgen(p + Vector2(-1, -2) * s, 7.0 * s, 16, 0.0, 0.0), Color("cfeaf5"))
+			c.draw_line(p + Vector2(-4, 1) * s, p + Vector2(2, -6) * s, Color.WHITE, 2.0 * s)
+			c.draw_line(p + Vector2(-1, 7) * s, p + Vector2(-1, 13) * s, Renk.GOVDE.lightened(0.15), 3.5 * s)
+			for k in 3:
+				c.draw_line(p + Vector2(9, -7 + k * 4) * s, p + Vector2(14, -10 + k * 5) * s, Renk.ALTIN, 1.6 * s)
+		"kizak":
+			esya_simge(c, "kutuk", p + Vector2(0, 0) * s, s * 0.9)
+			esya_simge(c, "kutuk", p + Vector2(-2, -7) * s, s * 0.75)
+			c.draw_line(p + Vector2(-13, 9) * s, p + Vector2(9, 9) * s, Renk.ALTIN, 2.6 * s)
+			c.draw_line(p + Vector2(9, 9) * s, p + Vector2(14, 3) * s, Renk.ALTIN, 2.6 * s)
+		"papagan":
+			var k := preload("kayit.gd").new()
+			k.draw_set_transform(p + Vector2(0, -1) * s, 0.0, Vector2.ONE * s * 1.7)
+			papagan(k, Vector2.ZERO, 1.0)
+			k.bas(ct)
+			return
+		"sapka_bandana", "sapka_cicek", "sapka_kaptan":
+			c.draw_circle(p + Vector2(0, 5) * s, 9.0 * s, Renk.TEN)
+			baslik(c, id, p + Vector2(0, -1) * s, s * 1.15)
+	c.bas(ct)
+
 
 static func esya_simge(c, e: String, p: Vector2, s: float) -> void:
 	match e:

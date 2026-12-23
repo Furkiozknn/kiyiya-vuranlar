@@ -158,3 +158,32 @@ const ISARET_KUTUK := 8.0 # bir kütük bu kadar saniye yakar
 const ISARET_DOLU := 24.0
 const ISARET_DEVIRME := 5.0 # domuz ateşe çarpınca dağılan yakıt (sn)
 const ISARET_DOMUZ_SN := 9.0 # ışığa bu aralıkla domuz gelir (zorluğa göre değişir)
+
+# --- Market: kumsaldan toplanan deniz kabuğuyla alınır. "tek" olanlar yeni oyunun başında harcanır, ötekiler kalıcıdır. ---
+const MARKET := [
+	{"id": "kumanya", "ad": "Gemici kumanyası", "acik": "Adaya karnın tok, susuzluğun geçmiş başlarsın.", "fiyat": 4, "sev": 1, "sinir": 1, "tek": true},
+	{"id": "odun", "ad": "Kuru odun bağı", "acik": "Çantada 6 dal ve 3 taşla başlarsın.", "fiyat": 3, "sev": 1, "sinir": 2, "tek": true},
+	{"id": "halat", "ad": "Halat kangalı", "acik": "Çantada 2 iple başlarsın.", "fiyat": 4, "sev": 1, "sinir": 2, "tek": true},
+	{"id": "zift", "ad": "Zift kovası", "acik": "Çantada 2 meşaleyle başlarsın.", "fiyat": 5, "sev": 2, "sinir": 1, "tek": true},
+	{"id": "takim", "ad": "Marangoz takımı", "acik": "Taş bıçak ve baltayla başlarsın.", "fiyat": 10, "sev": 2, "sinir": 1, "tek": true},
+	{"id": "merhem", "ad": "Tuz merhemi", "acik": "Canın bitince bir kez 50 canla ayakta kalırsın.", "fiyat": 8, "sev": 3, "sinir": 2, "tek": true},
+	{"id": "matara", "ad": "Bakır matara", "acik": "Kalıcı: her kademe susuzluğu onda bir yavaşlatır.", "fiyat": [12, 20, 32], "sev": [2, 4, 6], "sinir": 3},
+	{"id": "sepet", "ad": "Sağlam sepet", "acik": "Kalıcı: bayılınca kaybın her kademede üçte bir azalır.", "fiyat": [12, 22], "sev": [2, 5], "sinir": 2},
+	{"id": "eldiven", "ad": "Tamirci eldiveni", "acik": "Kalıcı: her şeyi dörtte bir daha çabuk toplarsın.", "fiyat": 18, "sev": 2, "sinir": 1, "ozel": true},
+	{"id": "ag", "ad": "Kıyı ağı", "acik": "Kalıcı: her sabah çantana 1 balık girer.", "fiyat": 22, "sev": 3, "sinir": 1, "ozel": true},
+	{"id": "ocak", "ad": "Taş ocak", "acik": "Kalıcı: kamp ateşi iki kat uzun yanar.", "fiyat": 22, "sev": 3, "sinir": 1, "ozel": true},
+	{"id": "pelerin", "ad": "Yelken pelerin", "acik": "Kalıcı: gece soğuğu canını yarı hızda alır.", "fiyat": 28, "sev": 4, "sinir": 1, "ozel": true},
+	{"id": "ayna", "ad": "İşaret aynası", "acik": "Kalıcı: gemi işaret ateşini dörtte bir daha çabuk görür.", "fiyat": 32, "sev": 5, "sinir": 1, "ozel": true},
+	{"id": "kizak", "ad": "Kütük kızağı", "acik": "Kalıcı: her ağaçtan 1 kütük fazla çıkar.", "fiyat": 36, "sev": 6, "sinir": 1, "ozel": true},
+	{"id": "papagan", "ad": "Papağan", "acik": "Kalıcı: omzunda gezer, her sabah 2 yabani meyve getirir.", "fiyat": 50, "sev": 7, "sinir": 1, "ozel": true},
+	{"id": "sapka_bandana", "ad": "Kızıl bandana", "acik": "Görünüş: başında kızıl bandana olur.", "fiyat": 12, "sev": 2, "sinir": 1, "ozel": true, "grup": "sapka"},
+	{"id": "sapka_cicek", "ad": "Çiçek tacı", "acik": "Görünüş: başında ada çiçeklerinden taç olur.", "fiyat": 16, "sev": 4, "sinir": 1, "ozel": true, "grup": "sapka"},
+	{"id": "sapka_kaptan", "ad": "Kaptan şapkası", "acik": "Görünüş: başında batan geminin kaptan şapkası olur.", "fiyat": 28, "sev": 6, "sinir": 1, "ozel": true, "grup": "sapka"},
+]
+const MARKET_ESIK := [20, 60, 120, 210, 330, 480, 680] # 2-8. seviye için gereken puan
+const PUAN_SABAH := 10
+const PUAN_KACIS := 50
+const KABUK_KACIS := {"rahat": 10, "normal": 15, "zor": 25}
+const KABUK_SAYI := 10 # kumsalda; ilk gün yarısı, sonra her sabah hepsi yenilenir
+const KABUK_R := 32.0 # üstünden geçince toplanır
+const MERHEM_CAN := 50.0

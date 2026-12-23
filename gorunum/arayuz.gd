@@ -10,6 +10,7 @@ var _simgeler := {}
 var mod := "menu" # menu, nasil, oyun, duraklat, son
 var dunya: Dunya
 var kayit_var := false
+var para := 0 # markette harcanan kabuk
 var ses_acik := true
 var muzik_acik := true
 var yerlesen: Array = ["", ""] # oyuncu başına yeri seçilen yapı (tarif id)
@@ -235,7 +236,7 @@ func _bolum_kur(ad: String) -> void:
 func _yenile(dt: float) -> void:
 	var oyunda := mod in ["oyun", "duraklat"] and dunya != null
 	var genel := [size, TranslationServer.get_locale(), oyunda]
-	_denetle("ust", [genel, mod, _fare if mod != "oyun" else Vector2.ZERO, kayit_var, ses_acik, muzik_acik, zorluk, ada_turu, rekorlar.hash(), web, _son_ozet.hash()])
+	_denetle("ust", [genel, mod, _fare if mod != "oyun" else Vector2.ZERO, kayit_var, para, ses_acik, muzik_acik, zorluk, ada_turu, rekorlar.hash(), web, _son_ozet.hash()])
 	if not oyunda:
 		for ad: String in BOLUM:
 			if ad != "ust":
@@ -342,7 +343,8 @@ func _menu(e: Vector2) -> void:
 		y += 66
 	_dugme(Rect2(x - w * 0.5, y, w, 54), "Tek kişi", "yeni", 1, 24, not kayit_var)
 	y += 66
-	_dugme(Rect2(x - w * 0.5, y, w, 54), "İki kişi (aynı ekran)", "yeni", 2, 24)
+	_dugme(Rect2(x - w * 0.5, y, w * 0.4, 54), "İki kişi", "yeni", 2, 20)
+	_dugme(Rect2(x - w * 0.06, y, w * 0.56, 54), "Market  ·  %d kabuk" % para, "market", null, 18)
 	y += 66
 	_dugme(Rect2(x - w * 0.5, y, w * 0.48, 48), "Nasıl oynanır", "nasil", null, 20)
 	_dugme(Rect2(x + w * 0.02, y, w * 0.48, 48), _ses_adi(), "ses", null, 20)
@@ -372,11 +374,13 @@ func fare_konum() -> Vector2:
 
 func _nasil(e: Vector2) -> void:
 	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.6))
-	var r := Rect2(e.x * 0.5 - 470, 16, 940, e.y - 84)
+	var gen := minf(e.x - 60.0, 1190.0)
+	var r := Rect2((e.x - gen) * 0.5, 16, gen, e.y - 84)
 	_panel(r)
 	var satirlar := [
 		["Amaç", "Adadan kaç. İki yol var: sal yerinde salı kur ya da tepeden gemiyi çağır. İkisi için de ormanı ve tepeyi aç."],
 		["Toplama", "Bir şeye yönel ve E'yi basılı tut. Halka dolunca alırsın. Bazı işler alet ister."],
+		["Kabuklar", "Kumsaldaki kabuklar üstünden geçince toplanır, her sabah yenilenir. Menüdeki markette harcanır."],
 		["Üretim", "Q üretim listesini açar. W/S ile seç, E ile yap. Yapının yerini yürüyerek ya da fareyle seç, E ya da tıkla: kur."],
 		["İşaret ateşi", "3., 5., 7. gün gecesi gemi geçer (fırtınada geçmez). Tepede ateşi yak, kütük atarak yanık tut. Domuzlar ateşi dağıtır: mızrakla kov."],
 		["Yemek ve su", "F en iyi yiyeceği yer. Çiğ et midene dokunur: ateşte pişir. Su için dere, palmiye ya da yağmur toplayıcı."],
@@ -392,10 +396,10 @@ func _nasil(e: Vector2) -> void:
 	for s: Array in satirlar:
 		y += 11
 		_yazi(Vector2(r.position.x + 28, y + 18), s[0], 19, Renk.ALTIN)
-		var satir := _sar(s[1], 19, r.size.x - 220)
+		var satir := _sar(s[1], 18, r.size.x - 215)
 		for k in satir.size():
-			_yazi(Vector2(r.position.x + 190, y + 18 + k * 24), satir[k], 19, Renk.YAZI)
-		y += maxf(1, satir.size()) * 24
+			_yazi(Vector2(r.position.x + 190, y + 18 + k * 23), satir[k], 18, Renk.YAZI)
+		y += maxf(1, satir.size()) * 23
 	_dugme(Rect2(e.x * 0.5 - 110, e.y - 60, 220, 46), "Geri", "geri", null, 22, true)
 
 
@@ -430,7 +434,7 @@ func _son(e: Vector2) -> void:
 	var x := e.x * 0.5
 	_baslik(Vector2(x, 140), 60)
 	_yazi(Vector2(x - 400, 196), ("Sal dalgaları aştı. Ufukta bir gemi!" if _son_ozet.get("yol", "sal") == "sal" else "Gemi işaret ateşini gördü. Filika geliyor!"), 26, Renk.KAGIT, 800, HORIZONTAL_ALIGNMENT_CENTER, 6)
-	var r := Rect2(x - 260, 226, 520, 268)
+	var r := Rect2(x - 260, 226, 520, 298)
 	_panel(r)
 	var s: Dictionary = _son_ozet
 	var satirlar := [
@@ -441,13 +445,17 @@ func _son(e: Vector2) -> void:
 		["Avlanan", str(int(s.get("avlanan", 0)))],
 		["Bayılma", str(int(s.get("bayilma", 0)))],
 		["Kaçış", "Sal" if s.get("yol", "sal") == "sal" else "İşaret ateşi"],
+		["Kabuk", "+%d · Seviye %d" % [int(s.get("kabuk", 0)), int(s.get("sev", 1))]],
 		["Derece", str(s.get("derece", ""))],
 	]
 	for k in satirlar.size():
 		_yazi(Vector2(r.position.x + 36, r.position.y + 38 + k * 30), satirlar[k][0], 21, Renk.YAZI_SOLUK)
-		_yazi(Vector2(r.position.x + 36, r.position.y + 38 + k * 30), satirlar[k][1], 21, Renk.ALTIN if k == 7 else Renk.YAZI, r.size.x - 72, HORIZONTAL_ALIGNMENT_RIGHT)
-	_dugme(Rect2(x - 250, 500, 240, 52), "Yeniden oyna", "yeni", _son_ozet.get("oyuncu", 1), 22, true)
-	_dugme(Rect2(x + 10, 500, 240, 52), "Ana menü", "menu", null, 22)
+		_yazi(Vector2(r.position.x + 36, r.position.y + 38 + k * 30), satirlar[k][1], 21, Renk.ALTIN if k == 8 else Renk.YAZI, r.size.x - 72, HORIZONTAL_ALIGNMENT_RIGHT)
+	_dugme(Rect2(x - 260, 532, 200, 52), "Yeniden oyna", "yeni", _son_ozet.get("oyuncu", 1), 20, true)
+	_dugme(Rect2(x - 50, 532, 150, 52), "Market", "market", null, 20)
+	_dugme(Rect2(x + 110, 532, 150, 52), "Ana menü", "menu", null, 20)
+	if s.get("yeni", "") != "":
+		_yazi(Vector2(x - 400, 612), tr("Markette yeni: %s") % s["yeni"], 18, Renk.ALTIN, 800, HORIZONTAL_ALIGNMENT_CENTER, 5)
 
 
 # ---------------------------------------------------------------- oyun içi gösterge

@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.3 (22.12.2026: işaret ateşi, yer seçme, müzik)  
+**Sürüm:** 0.11.0 (23.12.2026: market)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -125,3 +125,12 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - `ses/` 30 yeni OGG (~590 KB). `ses.gd`: `cal(ad, perde, db)` dizi verilen sesten birini seçer; `malzeme()` toplanan eşyaya göre odun/taş/yaprak; `ortam()` her kare böcek, kuş, yağmur, ateş düzeyini, adımı ve balta vuruşunu yönetir. Havuz 8'den 14'e çıktı.
 - Arayüz tınıları (hazır, sabah, gece, zafer, yol açıldı) kodla üretilir.
 - Bot oyunu sesli kaydedilip düzeyler önceki sürümle karşılaştırıldı; kulakla dinlenmedi.
+
+## v0.11.0 (23.12.2026): market
+
+- Menüde ve bitiş ekranında **Market** (`gorunum/market.gd`, ortak bileşen; ürünler `Veri.MARKET`, eşikler `Veri.MARKET_ESIK`, resimler `Cizim.urun`). Kayıt `issiz_ayar.cfg` içinde `[market] depo` = para, puan, al, sec, gor.
+- **Para: deniz kabuğu.** `Dunya.kabuklar`: kumsalda 10 yer (ilk gün 5'i dolu), üstünden geçince toplanır, her sabah yenilenir. Sandık 2 (gündelik), 3 (enkaz), 5 (tepe); kaçış 10/15/25 (zorluğa göre). Kendi rastgeleliği var: ada ve eski kayıtlar aynı kalır.
+- **Seviye puanı:** sabah 10, üretim 1, kaçış 50. Eski oyuncuda rekoru olan her ada için 100 puan verilir.
+- Tek seferlikler yeni oyunun başında harcanır (`Dunya.getir`), kalıcılar yarım kalan oyunda da işler. Ürünler ve kabuklar oyun kaydına yazılır (`esya`, `kabuk`); bu alanları olmayan kayıt da açılır.
+- `--ekran`, `--tikla` gibi denemeler `issiz_ayar.cfg`'ye artık yazmaz. Yeni denemeler: `--mod=market [--sekme=1]`, `--mod=kabuk`, `--mod=son`, `--mod=nasil`.
+- Tuzak: yalnız `draw_mesh` çizen katmanda Godot ağın konumunu sınıra saymıyor ve katmanı ekran dışı sanıp atlıyor; `_alt` için `canvas_item_set_custom_rect` verildi.

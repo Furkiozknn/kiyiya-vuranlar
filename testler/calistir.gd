@@ -25,6 +25,7 @@ func _init() -> void:
 	_duman()
 	_yer_secimi()
 	_isaret()
+	_market()
 	if OS.get_environment("HIZLI") != "1": # HIZLI=1: bot oyunları atlanır
 		_bot_oyunu()
 	print("SONUÇ: %d doğrulama geçti, %d kaldı (%d ms)" % [gecen, kalan, Time.get_ticks_msec() - t0])
@@ -483,3 +484,73 @@ func _bot_oyunu() -> void:
 	var r2 := Sim.oyna(3, [Bot.new(0.85, 0.9, 3, 0), Bot.new(0.8, 0.85, 4, 1)], 2700.0)
 	printerr("bot iki kişi: bitti=%s süre=%.0f gün=%d" % [r2["bitti"], r2["sure"], r2["gun"]])
 	dogru(r2["bitti"], "iki bot birlikte kaçtı")
+
+
+func _market() -> void:
+	var m = preload("res://gorunum/market.gd").new()
+	var puan := [0]
+	m.urunler = Veri.MARKET
+	m.esikler = Veri.MARKET_ESIK
+	m.puan = func() -> int: return puan[0]
+	var kimlik := {}
+	for u: Dictionary in Veri.MARKET:
+		kimlik[u["id"]] = true
+		if u["fiyat"] is Array:
+			dogru(u["fiyat"].size() == u["sinir"] and u["sev"].size() == u["sinir"], "kademeler tam: " + u["id"])
+	dogru(kimlik.size() == Veri.MARKET.size(), "ürün kimlikleri tek")
+	m.depo = {"para": 7}
+	dogru(m.al("odun") and m.al("odun") and not m.al("odun") and m.para() == 1, "çantada en çok iki odun bağı")
+	dogru(m.engel(m.urun("kumanya")) == "para", "kabuk yetmezse alınmaz")
+	m.para_ekle(200)
+	dogru(m.engel(m.urun("papagan")) == "sev" and not m.al("papagan"), "seviye kilidi")
+	puan[0] = Veri.MARKET_ESIK[0]
+	dogru(m.al("matara") and m.engel(m.urun("matara")) == "sev", "kademe seviyesi")
+	dogru(m.al("sapka_bandana") and m.secili("sapka") == "sapka_bandana", "başlık takılır")
+	m.free()
+	# Boş market oyunu değiştirmez.
+	var a := _yeni(5)
+	var b := _yeni(5)
+	b.kabuk_dok()
+	b.getir({})
+	dogru(a.sozluk()["nesneler"] == b.sozluk()["nesneler"] and a.canta == b.canta and a.is_suresi("nesne", 0) == b.is_suresi("nesne", 0), "market boşsa ada aynı")
+	# Kabuklar.
+	dogru(b.kabuklar.size() == Veri.KABUK_SAYI, "kabuk sayısı: %d" % b.kabuklar.size())
+	for k: Dictionary in b.kabuklar:
+		dogru(b.ada.karada(k["p"], 20.0) and b.ada.bolge(k["p"]) == "kumsal", "kabuk kumsalda")
+	var acik := func(d: Dunya) -> int: return d.kabuklar.filter(func(k: Dictionary) -> bool: return k["var"]).size()
+	dogru(acik.call(b) == Veri.KABUK_SAYI / 2, "ilk gün yarısı")
+	b.oyuncular[0]["p"] = b.kabuklar[0]["p"]
+	b.adim(0.05, [{}])
+	dogru(b.olaylar.any(func(o: Dictionary) -> bool: return o["tur"] == "kabuk") and not b.kabuklar[0]["var"], "üstünden geçince toplanır")
+	b.t = Veri.GUN_SN + 0.1
+	b.adim(0.05, [{}])
+	dogru(acik.call(b) >= Veri.KABUK_SAYI - 1, "sabah yenilenir")
+	# Etkiler.
+	var c := _yeni(5)
+	c.kabuk_dok()
+	c.getir({"kumanya": 1, "odun": 2, "halat": 1, "zift": 1, "takim": 1, "merhem": 1, "matara": 2, "ag": 1, "papagan": 1, "eldiven": 1, "kizak": 1, "sepet": 2, "pelerin": 1})
+	dogru(c.canta == {"dal": 12, "tas": 6, "ip": 2, "mesale": 2} and c.aletler.has("balta") and c.aletler.has("bicak") and c.oyuncular[0]["su"] == 100.0, "başlangıç ürünleri")
+	dogru(is_equal_approx(c.is_suresi("nesne", 0), a.is_suresi("nesne", 0) * 0.75), "eldiven")
+	c._hasar(0, 500.0, "domuz")
+	dogru(not c.oyuncular[0]["baygin"] and c.oyuncular[0]["can"] == Veri.MERHEM_CAN and c.guc("merhem") == 0, "merhem bir kez korur")
+	c._hasar(0, 500.0, "domuz")
+	dogru(c.oyuncular[0]["baygin"], "merhem bitince bayılır")
+	c.canta["dal"] = 12
+	c._sabaha_uyan()
+	dogru(int(c.canta["dal"]) == 10, "sepet kaybı azaltır: %d" % int(c.canta["dal"]))
+	dogru(int(c.canta.get("balik", 0)) == 1 and int(c.canta.get("meyve", 0)) == 2, "ağ ve papağan sabah getirir")
+	var kutuk := int(c.canta.get("kutuk", 0))
+	for i in c.nesneler.size():
+		if c.nesneler[i]["tur"] == "agac":
+			c._topla(0, i)
+			break
+	dogru(int(c.canta.get("kutuk", 0)) == kutuk + 3, "kızak bir kütük fazla")
+	# Kayıt: ürünler ve kabuklar korunur, eski kayda kabuk serpilir.
+	c.kabuklar[2]["var"] = false
+	var y := Dunya.new()
+	dogru(y.yukle(JSON.parse_string(JSON.stringify(c.sozluk()))) and y.guc("matara") == 2 and y.kabuklar.size() == c.kabuklar.size() and not y.kabuklar[2]["var"], "kayıtta ürün ve kabuk")
+	var eski := a.sozluk()
+	eski.erase("esya")
+	eski.erase("kabuk")
+	var e := Dunya.new()
+	dogru(e.yukle(JSON.parse_string(JSON.stringify(eski))) and e.kabuklar.size() == Veri.KABUK_SAYI and e.esya.is_empty(), "marketten önceki kayıt açılır")
