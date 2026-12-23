@@ -65,7 +65,7 @@ func _ready() -> void:
 		"Nox Sound · Essentials Series · nox-sound-design.itch.io · CC0", "Ci · 400 Sounds Pack · ci.itch.io · CC0",
 		"martinpufin, RorySmith, kaoss012 · radio aporee · archive.org · Public Domain", "BlondPanda · Freesound · CC0"]
 	ortak.menude = func() -> bool: return mod != "sahne" and arayuz.mod in ["menu", "duraklat"] and not market.acik
-	ortak.alt_ekran = func() -> bool: return arayuz.mod == "nasil" or market.acik
+	ortak.alt_ekran = func() -> bool: return arayuz.mod in ["nasil", "onay"] or market.acik
 	ortak.ana_menude = func() -> bool: return mod == "menu" and arayuz.mod == "menu" and not market.acik
 	ortak.ara_ver = func() -> void: _istek("duraklat", null)
 	ortak.paylas = _paylas_metni
@@ -199,7 +199,10 @@ func _istek(eylem: String, veri: Variant) -> void:
 	ses.cal("tik")
 	match eylem:
 		"yeni":
-			if int(veri) == 1 and _args.is_empty() and ara.ilk("giris"):
+			if mod == "menu" and arayuz.kayit_var and arayuz.mod != "onay": # kayıtlı ada sorulmadan silinmez
+				arayuz.onay_kisi = int(veri)
+				arayuz.mod = "onay"
+			elif int(veri) == 1 and _args.is_empty() and ara.ilk("giris"):
 				sahneler.giris(yeni_oyun.bind(1))
 			else:
 				yeni_oyun(int(veri))
@@ -222,7 +225,7 @@ func _istek(eylem: String, veri: Variant) -> void:
 			arayuz.set_meta("onceki", arayuz.mod)
 			arayuz.mod = "nasil"
 		"geri":
-			arayuz.mod = arayuz.get_meta("onceki", "menu")
+			arayuz.mod = "menu" if arayuz.mod == "onay" else arayuz.get_meta("onceki", "menu")
 		"ada":
 			var adalar: Array = Veri.ADA_SIRA
 			ada_turu = adalar[(adalar.find(ada_turu) + 1) % adalar.size()]
@@ -329,7 +332,7 @@ func _notification(what: int) -> void:
 
 func _tus_eylemi(k: int) -> void:
 	if k == KEY_ESCAPE:
-		if arayuz.mod == "nasil":
+		if arayuz.mod in ["nasil", "onay"]:
 			_istek("geri", null)
 		elif mod == "oyun" and arayuz.yerlesen != ["", ""]:
 			arayuz.yerlesen = ["", ""]
@@ -341,6 +344,9 @@ func _tus_eylemi(k: int) -> void:
 			_istek("surdur", null)
 		elif mod == "son":
 			_istek("menu", null)
+		return
+	if arayuz.mod == "onay" and k in [KEY_ENTER, KEY_SPACE]:
+		_istek("geri", null)
 		return
 	if mod == "menu" and arayuz.mod == "menu" and k in [KEY_ENTER, KEY_SPACE]:
 		_istek("devam" if arayuz.kayit_var else "yeni", 1)
@@ -587,29 +593,23 @@ func _olaylari_isle() -> void:
 			"uyudu":
 				arayuz.bildir("Barınakta sabaha kadar uyudun.", Renk.SUSUZ)
 			"kabuk":
-				var ilk_gun := dunya.gun() == 1
-				if ilk_gun:
-					dunya.bekler += int(o["n"])
-				else:
-					market.para_ekle(int(o["n"]))
+				dunya.bekler += int(o["n"]) # cüzdana ada kaydıyla birlikte geçer (_kaydet)
 				ses.cal("topla", 1.4, -6.0)
 				sahne.yazi(p, "+%d kabuk" % int(o["n"]), Renk.ALTIN)
 				sahne.parcacik(p, Renk.KOPUK, 6, 80.0)
-				if ilk_gun and dunya.bekler == int(o["n"]):
-					arayuz.bildir("İlk günün kabukları ilk sabah cüzdana geçer.", Renk.ALTIN)
-				elif market.para() == int(o["n"]):
-					arayuz.bildir("Kabuklar menüdeki markette harcanır.", Renk.ALTIN)
-				_ayar_kaydet()
+				if dunya.bekler == int(o["n"]):
+					if dunya.gun() == 1:
+						arayuz.bildir("İlk günün kabukları ilk sabah cüzdana geçer.", Renk.ALTIN)
+					elif market.para() == 0:
+						arayuz.bildir("Kabuklar menüdeki markette harcanır.", Renk.ALTIN)
 			"merhem":
 				ses.cal("ye")
 				arayuz.bildir("Tuz merhemi seni ayakta tuttu.", Color("9fe07a"))
 			"sabah":
 				_puan(Veri.PUAN_SABAH)
 				ses.cal("sabah")
-				if dunya.bekler > 0:
-					market.para_ekle(dunya.bekler)
+				if dunya.bekler > 0 and int(o["gun"]) == 2:
 					arayuz.bildir("%d kabuk cüzdana geçti, menüdeki markette harcanır." % dunya.bekler, Renk.ALTIN)
-					dunya.bekler = 0
 				var hv: Dictionary = Veri.HAVALAR[o["hava"]]
 				arayuz.bildir("Gün %d: %s" % [int(o["gun"]), hv["ad"]], Renk.ALTIN)
 				if o["hava"] == "firtina":
@@ -706,6 +706,10 @@ func _kaydet() -> void:
 		return
 	var f := FileAccess.open(KAYIT, FileAccess.WRITE)
 	if f:
+		# Kabuk cüzdana yalnız ada kaydıyla geçer: yenilenen sayfa aynı kabuğu iki kez veremez. İlk günün kabuğu ilk sabahı bekler.
+		if dunya.gun() > 1 and dunya.bekler > 0:
+			market.para_ekle(dunya.bekler)
+			dunya.bekler = 0
 		f.store_string(JSON.stringify(dunya.sozluk()))
 	_ayar_kaydet() # seviye puanı ve kabuklar oyunla birlikte
 
@@ -783,6 +787,12 @@ func _otomatik_baslat() -> void:
 		market.depo.merge({"al": {"papagan": 1, "sapka_korsan": 1, "alev_deniz": 1}, "sec": {"sapka": "sapka_korsan", "alev": "alev_deniz"}}, true)
 		yeni_oyun(1, 3)
 		dunya.oyuncular[0]["p"] = (dunya.kabuklar[1]["p"] as Vector2) + Vector2(50, 0)
+		await _bekle(1.0)
+		_ekran_al()
+		return
+	if _args.get("mod", "") == "onay": # kayıtlı ada varken yeni oyun sorusu
+		arayuz.kayit_var = true
+		_istek("yeni", 1)
 		await _bekle(1.0)
 		_ekran_al()
 		return
@@ -987,11 +997,43 @@ func _tikla_testi() -> void:
 	await _bekle(0.1)
 	await _tikla(await _dugme_bul("devam", null))
 	sonuc.append(["devam et kaydı yükledi", mod == "oyun" and int(dunya.canta.get("kutuk", 0)) == 7])
+	# Kabuk: kaydedilmeden yenilenen sayfa aynı kabuğu ikinci kez vermez, kaydedilen cüzdanda kalır.
+	dunya.t = Veri.GUN_SN + 5.0
+	await _bekle(0.2)
+	_kaydet()
+	var para0: int = market.para()
+	for k in 2:
+		dunya.kabuklar[0]["var"] = true
+		dunya.oyuncular[0]["p"] = dunya.kabuklar[0]["p"]
+		await _bekle(0.2)
+		sonuc.append(["2. günde kabuk alındı", not dunya.kabuklar[0]["var"] and dunya.bekler == 1])
+		if k == 0:
+			_istek("devam", null) # sayfa yenilendi: son kayıttan sürer
+			sonuc.append(["kayıtsız kabuk cüzdana yazılmadı", market.para() == para0 and dunya.bekler == 0])
+	_kaydet()
+	_istek("devam", null)
+	sonuc.append(["kayıtla cüzdana geçti, kabuk geri gelmedi", market.para() == para0 + 1 and dunya.bekler == 0 and not dunya.kabuklar[0]["var"]])
 	# 9) İki kişilik: ikinci oyuncu oklarla yürür, Enter ile toplar.
 	_istek("menu", null)
 	await _bekle(0.1)
+	# Kayıtlı ada varken yeni oyun önce sorar; Vazgeç, Esc ve Enter kaydı bırakır.
+	var ada0 := FileAccess.get_file_as_string(KAYIT)
+	await _tikla(await _dugme_bul("yeni", 1))
+	await _bekle(0.1)
+	sonuc.append(["kayıt varken yeni oyun sordu", mod == "menu" and arayuz.mod == "onay"])
+	await _tikla(await _dugme_bul("geri", null))
+	sonuc.append(["Vazgeç menüye döndü", mod == "menu" and arayuz.mod == "menu"])
+	for k: int in [KEY_ESCAPE, KEY_ENTER]:
+		_istek("yeni", 1)
+		await _tus(k, 0.05)
+		sonuc.append(["%s sorudan menüye döndü" % OS.get_keycode_string(k), mod == "menu" and arayuz.mod == "menu"])
+	sonuc.append(["kayıtlı ada duruyor", ada0 != "" and FileAccess.get_file_as_string(KAYIT) == ada0])
+	await _bekle(0.1)
+	await _tikla(await _dugme_bul("yeni", 2))
+	await _bekle(0.1)
 	await _tikla(await _dugme_bul("yeni", 2))
 	await _bekle(0.2)
+	sonuc.append(["Yeni ada aç iki kişilik oyunu açtı", mod == "oyun" and dunya.oyuncular.size() == 2])
 	dunya.kur(5, 2)
 	sahne.kur(dunya)
 	arayuz.dunya = dunya

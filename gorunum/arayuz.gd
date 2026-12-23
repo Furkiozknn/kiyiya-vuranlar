@@ -10,6 +10,7 @@ var _simgeler := {}
 var mod := "menu" # menu, nasil, oyun, duraklat, son
 var dunya: Dunya
 var kayit_var := false
+var onay_kisi := 1 # "onay" ekranında açılmak istenen yeni oyunun kişi sayısı
 var para := 0 # markette harcanan kabuk
 var ses_acik := true
 var muzik_acik := true
@@ -193,6 +194,8 @@ func _bolum_kur(ad: String) -> void:
 				_menu(e)
 			"nasil":
 				_nasil(e)
+			"onay":
+				_onay(e)
 			"duraklat":
 				_duraklat(e)
 			"son":
@@ -364,6 +367,17 @@ func _menu(e: Vector2) -> void:
 		_dugme(Rect2(x + w * 0.02, y, w * 0.48, 44), "Çıkış", "cikis", null, 20)
 	_dugme(Rect2(x - w * (0.25 if web else 0.5), y, w * 0.48, 44), "Hikâye", "hikaye", null, 20)
 	_yazi(Vector2(16, e.y - 16), "1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", 16, Renk.KAGIT, -1, HORIZONTAL_ALIGNMENT_LEFT, 5)
+
+
+## Kayıtlı ada varken yeni oyun: tek kayıt yeri olduğu için eski ada silinir, önce sorulur.
+func _onay(e: Vector2) -> void:
+	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.08, 0.06, 0.14, 0.55))
+	var x := e.x * 0.5
+	_panel(Rect2(x - 300, 236, 600, 226))
+	_yazi(Vector2(x - 280, 290), "Kayıtlı bir adan var", 30, Renk.ALTIN, 560, HORIZONTAL_ALIGNMENT_CENTER)
+	_yazi(Vector2(x - 280, 334), "Yeni ada açarsan kayıtlı adan silinir.", 20, Renk.YAZI, 560, HORIZONTAL_ALIGNMENT_CENTER)
+	_dugme(Rect2(x - 270, 380, 260, 54), "Vazgeç", "geri", null, 22, true)
+	_dugme(Rect2(x + 10, 380, 260, 54), "Yeni ada aç", "yeni", onay_kisi, 22)
 
 
 func _ses_adi() -> String:

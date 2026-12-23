@@ -1,6 +1,6 @@
 # Kıyıya Vuranlar (13. Issız ada): durum
 
-**Sürüm:** 0.12.1 (23.12.2026: kazanç düzeltmesi ve Android)  
+**Sürüm:** 0.12.2 (23.12.2026: yeni ada sorusu ve kabuk kaydı)  
 **Son yedek:** `_yedek\issiz-ada_20261218-184801_isik-kurali.zip`
 
 ## Oyun
@@ -146,3 +146,8 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Paket adı `io.github.furkiozknn.kiyiyavuranlar`. Uygulamada iki kişi (klavye ister) ve Çıkış yok.
 - Telefon düzeltmeleri (altı oyunda ortak): geri ve ses tuşları klavye sayılmaz (`klavye()`; yoksa ekran düğmeleri kalkıyordu), kaynaklar penceresini açan dokunuş onu kapatmaz.
 - Galaxy Tab A7: tam çözünürlükte 60 kare/sn; dokunmatik, geri tuşu, arkaya atma ve kayıttan devam denendi. `_hareket_et` eğik kıyıda iki yana da kayar.
+
+## v0.12.2 (23.12.2026): karakter testinin iki bulgusu
+- Tek kayıt yeri var; kayıtlı ada varken "Tek kişi" ya da "İki kişi" sormadan yeni ada açıyor, eski ada ilk kayıtta siliniyordu. Artık `arayuz.mod == "onay"` ekranı sorar (`onay_kisi` kişi sayısını tutar); Vazgeç, Esc, Enter ve geri tuşu menüye döner. Görüntüsü: `--mod=onay`.
+- 2. günden sonra alınan kabuk cüzdana hemen, ada ise yalnız sabahları yazılıyordu; yenilenen sayfa aynı kabuğu yeniden veriyordu. Artık her kabuk `dunya.bekler`'de birikir ve cüzdana yalnız `_kaydet()` içinde, ada kaydıyla birlikte geçer. Kabuk başına bütün adayı yazmak seçilmedi: bir yazım bilgisayarda 7 ms sürüyor, tablette takılma yapar.
+- `--tikla` 26/26: kabuk ve soru adımları eklendi. Denemeleri `APPDATA`'yı geçici klasöre çevirerek koş; `--tikla` sonunda kayıtlı adayı siler.
