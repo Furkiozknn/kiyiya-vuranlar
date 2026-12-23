@@ -1,0 +1,3 @@
+dalga.ogg: "gentle_waves", Brooto; kısaltıldı, uçları kaynaştırıldı
+Paket: Sea Waves Ambience, https://brooto.itch.io/gentle-sea-waves
+Lisans: CC0 (kamu malı)

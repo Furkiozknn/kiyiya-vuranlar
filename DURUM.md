@@ -106,3 +106,6 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.6.3 (22.12.2026)
 - Android geri tuşu oyun başlar başlamaz da duraklatır, sayfadan çıkarmaz.
+
+## v0.7.0 (23.12.2026)
+- Kayıttan deniz sesi; "Nasıl oynanır" sayfasını köşe düğmeleri örtmez, geri tuşu menüye döner. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.

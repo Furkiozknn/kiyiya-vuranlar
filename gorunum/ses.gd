@@ -39,23 +39,11 @@ func _ready() -> void:
 		var f: float = notalar[mini(3, int(t / 0.2))]
 		return (sin(t * TAU * f) * 0.3 + sin(t * TAU * f * 0.5) * 0.15) * _zarf(t, 1.4))
 	_sesler["tik"] = _uret(0.04, func(t: float) -> float: return sin(t * TAU * 900.0) * 0.25 * _zarf(t, 0.04))
-	# Sürekli dalga uğultusu: döngülü kahverengi gürültü.
-	var veri := PackedByteArray()
-	var n := ORAN * 3
-	veri.resize(n * 2)
-	var son := 0.0
-	for i in n:
-		son = clampf(son + randf_range(-1.0, 1.0) * 0.06, -1.0, 1.0)
-		var dalga := 0.55 + 0.45 * sin(TAU * i / n * 2.0)
-		veri.encode_s16(i * 2, int(son * dalga * 4200.0))
-	var akis := AudioStreamWAV.new()
-	akis.format = AudioStreamWAV.FORMAT_16_BITS
-	akis.mix_rate = ORAN
-	akis.data = veri
-	akis.loop_mode = AudioStreamWAV.LOOP_FORWARD
-	akis.loop_end = n
-	_dalga.stream = akis
-	_dalga.volume_db = -10.0
+	# Kıyıya vuran dalga: gerçek kayıt, uçları kaynaştırılmış döngü (Brooto, CC0; bkz. ses/KAYNAK.txt).
+	var deniz: AudioStreamOggVorbis = preload("res://ses/dalga.ogg")
+	deniz.loop = true
+	_dalga.stream = deniz
+	_dalga.volume_db = -6.0
 	add_child(_dalga)
 	for ad: String in MUZIK:
 		var m := AudioStreamPlayer.new()
