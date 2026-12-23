@@ -55,6 +55,9 @@ Oyun hakkında:
   - `cizim.gd`: kâğıt kesiği çizimler.
   - `sahne.gd`: dünya ve kamera.
   - `gece.gd`: ışık delikli gece ve yağmur.
+  - `duzen.gd`: durgun nesneler yatay bantlar hâlinde hazır ağda; yalnız değişen bant yenilenir, salınma `ruzgar.gdshader` içinde (0.9).
+  - `orgu.gd`, `zemin.gdshader`, `su.gdshader`, `doku/zemin.png`: malzemeli zemin, dalga ve dere akışı; doku kodla üretildi (0.9).
+  - `kayit.gd`: çizim kaydı; gösterge bölümleri yalnız değerleri değişince yeniden çizilir (`arayuz.gd` `_yenile`).
   - `arayuz.gd`: menü, gösterge, üretim paneli.
   - `ses.gd`: kodla efekt, müzik geçişi.
 - `ana.gd`: girdi → oyuncu girdisi, döngü, kayıt (`user://issiz_kayit.json`), otomasyon bayrakları.
@@ -113,3 +116,6 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.8.0 (23.12.2026)
 - Kısa ara sahneler: batan gemi, adada ilk gece, ufukta ilk gemi ve salla ya da gemiyle kaçış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+
+## v0.9.0 (23.12.2026)
+- Oyun tablette belirgin hızlandı (iki kişilik 24'ten 44 kareye). Kum, çimen, deniz ve dere dokulu; ağaç, taş ve palmiyeler daha ayrıntılı; gece ışığı sıcak. Kurallar ve kayıtlar aynı.

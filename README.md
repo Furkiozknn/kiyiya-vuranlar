@@ -70,6 +70,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.6.3`: Android geri tuşu oyun başlar başlamaz da duraklatır, sayfadan çıkarmaz.
 - `v0.7.0`: kayıttan deniz sesi; "Nasıl oynanır" sayfasını köşe düğmeleri örtmez, geri tuşu menüye döner. Menüdeki sürüm yazısına dokununca hazır varlıkların kaynakları açılır.
 - `v0.8.0`: kısa ara sahneler: batan gemi, adada ilk gece, ufukta ilk gemi ve salla ya da gemiyle kaçış. Dokunuş ya da tuş hemen geçer; girişi menüdeki Hikâye düğmesi yeniden oynatır.
+- `v0.9.0`: oyun tablette belirgin hızlandı (iki kişilik 24'ten 44 kareye). Kum, çimen, deniz ve dere dokulu; ağaç, taş ve palmiyeler daha ayrıntılı; gece ışığı sıcak. Kurallar ve kayıtlar aynı.
 
 ## Lisans
 

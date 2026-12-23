@@ -390,6 +390,7 @@ func _yer_secimi() -> void:
 	var d := _yeni()
 	d.nesneler = d.nesneler.filter(func(n: Dictionary) -> bool: return (n["p"] as Vector2).distance_to(d.ada.baslangic) > 400.0)
 	d._izgara = {}
+	d._yakin = {}
 	d.canta = {"dal": 20, "tas": 20}
 	var p: Vector2 = d.oyuncular[0]["p"]
 	dogru(d.uret(0, "ates", p + Vector2(400, 0)) != "" and d.yapilar.is_empty(), "uzağa yapı kurulmaz")

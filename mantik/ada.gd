@@ -26,6 +26,8 @@ const HUCRE := 20.0
 var _mesafe := PackedFloat32Array()
 var _iz_w := 0
 var _iz_h := 0
+var _orman_kutu := Rect2()
+var _ucurum_kutu := Rect2()
 
 
 func kur(t: int, ada_turu: String = "palmiye") -> void:
@@ -34,6 +36,8 @@ func kur(t: int, ada_turu: String = "palmiye") -> void:
 	yon = 1.0
 	tepe_merkez = Vector2(3300, 100)
 	rng.seed = t * 7919 + 13
+	_orman_kutu = Rect2()
+	_ucurum_kutu = Rect2()
 	var bicim: Array = Veri.ADALAR[tur]["bicim"]
 	kiyi = _kiyi_uret(bicim[0], bicim[1], bicim[2])
 	ic = _kiyi_kucult(kiyi, 120.0)
@@ -66,6 +70,15 @@ func kur(t: int, ada_turu: String = "palmiye") -> void:
 	if Veri.ADALAR[tur]["ayna"]:
 		_aynala()
 	_mesafe_izgarasi()
+	_orman_kutu = _kutu(orman_cizgi)
+	_ucurum_kutu = _kutu(ucurum_cizgi)
+
+
+func _kutu(c: PackedVector2Array) -> Rect2:
+	var k := Rect2(c[0], Vector2.ZERO)
+	for p in c:
+		k = k.expand(p)
+	return k.grow(1.0)
 
 
 ## Bütün adayı doğu-batı ekseninde çevirir (çizgiler soldan sağa sıralı kalır).
@@ -225,14 +238,17 @@ func _yay_ici(p: Vector2) -> bool:
 
 ## Bir hareketin sınır çizgisini (kapı dışında) kesip kesmediği.
 func sinir_keser(a: Vector2, b: Vector2, orman_acik: bool, ucurum_acik: bool) -> bool:
-	if _kesisir(orman_cizgi, a, b, orman_kapi, 70.0 if orman_acik else -1.0):
+	if _kesisir(orman_cizgi, _orman_kutu, a, b, orman_kapi, 70.0 if orman_acik else -1.0):
 		return true
-	if _kesisir(ucurum_cizgi, a, b, ucurum_kapi, 46.0 if ucurum_acik else -1.0):
+	if _kesisir(ucurum_cizgi, _ucurum_kutu, a, b, ucurum_kapi, 46.0 if ucurum_acik else -1.0):
 		return true
 	return false
 
 
-func _kesisir(c: PackedVector2Array, a: Vector2, b: Vector2, kapi: Vector2, kapi_r: float) -> bool:
+func _kesisir(c: PackedVector2Array, kutu: Rect2, a: Vector2, b: Vector2, kapi: Vector2, kapi_r: float) -> bool:
+	# Adım, çizginin kutusunun dışındaysa kesişemez.
+	if kutu.has_area() and not kutu.intersects(Rect2(a, b - a).abs().grow(1.0)):
+		return false
 	for i in c.size() - 1:
 		var k: Variant = Geometry2D.segment_intersects_segment(a, b, c[i], c[i + 1])
 		if k != null:

@@ -36,6 +36,9 @@ const YAPI_R := {"ates": 16.0, "su_kabi": 16.0, "barinak": 40.0, "merdiven": 0.0
 const IP_X := 1500.0 # iki oyuncu arası en çok yatay uzaklık
 const IP_Y := 780.0
 var _izgara: Dictionary = {}
+var _yenilen_t := -1.0
+var _korku := {} # oyuncu konumu -> ateşin sıcağında mı (adım boyunca)
+var _yakin := {} # hücre -> çevresindeki nesneler (nesne eklenince boşalır)
 
 
 func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal", ada_turu: String = "palmiye") -> void:
@@ -55,6 +58,7 @@ func kur(tohum: int, oyuncu_sayisi: int = 1, zor: String = "normal", ada_turu: S
 	kesfedilen = {"kumsal": true}
 	_firtina_vurdu = {}
 	_izgara = {}
+	_yakin = {}
 	ist = {"toplanan": 0, "uretilen": 0, "bayilma": 0, "hasar": 0.0, "avlanan": 0, "yenilen": 0, "kesif_gun": {}}
 	_dagit()
 	zirve = _zirve_bul()
@@ -89,18 +93,22 @@ func _nesne_ekle(tur: String, p: Vector2, ek: Dictionary = {}) -> Dictionary:
 	if not _izgara.has(h):
 		_izgara[h] = []
 	_izgara[h].append(nesneler.size() - 1)
+	_yakin.clear()
 	return n
 
 
 ## p çevresindeki nesne indeksleri (r en çok IZ).
 func yakin_nesneler(p: Vector2) -> Array:
 	var c := Vector2i(int(p.x / IZ), int(p.y / IZ))
+	if _yakin.has(c):
+		return _yakin[c]
 	var sonuc: Array = []
 	for dy in range(-1, 2):
 		for dx in range(-1, 2):
 			var h := c + Vector2i(dx, dy)
 			if _izgara.has(h):
 				sonuc.append_array(_izgara[h])
+	_yakin[c] = sonuc
 	return sonuc
 
 
@@ -262,7 +270,9 @@ func adim(dt: float, girdiler: Array) -> void:
 	_hayvanlar_adim(dt)
 	_yapilar_adim(dt)
 	_isaret_adim(dt)
-	_yenilenme()
+	if absf(t - _yenilen_t) > 0.0999: # yenilenme saniyede on kez yeter
+		_yenilen_t = t
+		_yenilenme()
 	_bayilma_denetle(dt)
 
 
@@ -428,10 +438,12 @@ func gecilebilir(a: Vector2, b: Vector2, r: float) -> bool:
 		return false
 	for k: int in yakin_nesneler(b):
 		var n: Dictionary = nesneler[k]
+		var np: Vector2 = n["p"]
+		if np.distance_squared_to(b) > 10000.0: # en büyük engel 54, en büyük gövde 14
+			continue
 		var nr := engel_r(n)
 		if nr <= 0.0:
 			continue
-		var np: Vector2 = n["p"]
 		if np.distance_squared_to(b) < (nr + r) * (nr + r) and np.distance_squared_to(b) < np.distance_squared_to(a):
 			return false
 	for y: Dictionary in yapilar:
@@ -898,21 +910,37 @@ func uret(i: int, id: String, yer: Vector2 = YERSIZ) -> String:
 
 func _hayvanlar_adim(dt: float) -> void:
 	var gc := gece()
+	_korku = {}
 	for h: Dictionary in hayvanlar:
 		if h["durum"] == "olu":
 			continue
-		h["vurus_t"] = maxf(0.0, float(h["vurus_t"]) - dt)
-		var v: Dictionary = Veri.HAYVANLAR[h["tur"]]
 		var yakin := _en_yakin_oyuncu(h["p"])
 		var oi: int = yakin[0]
 		var d: float = yakin[1]
-		# Ateşin sıcak halkası hayvanları uzak tutar; meşale tutmaz, tersine ışığıyla çeker.
-		var korkulu: bool = oi >= 0 and sicakta(oyuncular[oi]["p"]) and not _barinakta(oyuncular[oi]["p"])
-		h["t"] = float(h["t"]) - dt
-		if h["tur"] == "yengec":
-			_yengec(h, v, dt, gc, oi, d, korkulu)
-		elif not (h.get("isik", false) and _isik_domuzu(h, v, dt)):
-			_domuz(h, v, dt, gc, oi, d, korkulu)
+		# Ekranın çok dışındaki hayvan saniyede on kez hesaplanır; geçen süre birikir, davranışı değişmez.
+		var gecen: float = dt + float(h.get("birik", 0.0))
+		if d > 1000.0 and gecen < 0.0999 and not h.get("isik", false):
+			h["birik"] = gecen
+			continue
+		h["birik"] = 0.0
+		_hayvan_adim(h, gecen, gc, oi, d)
+
+
+func _hayvan_adim(h: Dictionary, dt: float, gc: bool, oi: int, d: float) -> void:
+	h["vurus_t"] = maxf(0.0, float(h["vurus_t"]) - dt)
+	var v: Dictionary = Veri.HAYVANLAR[h["tur"]]
+	# Ateşin sıcak halkası hayvanları uzak tutar; meşale tutmaz, tersine ışığıyla çeker.
+	var korkulu := false
+	if oi >= 0:
+		var op: Vector2 = oyuncular[oi]["p"]
+		if not _korku.has(op): # aynı adımda her hayvan için yeniden aranmaz
+			_korku[op] = sicakta(op) and not _barinakta(op)
+		korkulu = _korku[op]
+	h["t"] = float(h["t"]) - dt
+	if h["tur"] == "yengec":
+		_yengec(h, v, dt, gc, oi, d, korkulu)
+	elif not (h.get("isik", false) and _isik_domuzu(h, v, dt)):
+		_domuz(h, v, dt, gc, oi, d, korkulu)
 
 
 ## İşaret ateşinin ışığı tepeye domuz çeker: halkanın dışından belirip ateşe hücum ederler.
@@ -1316,6 +1344,7 @@ func yukle(v: Variant) -> bool:
 	kesfedilen = yeni.kesfedilen
 	ist = yeni.ist
 	_izgara = yeni._izgara
+	_yakin = {}
 	bitti = false
 	zirve = yeni.zirve
 	gemi_gordu = yeni.gemi_gordu

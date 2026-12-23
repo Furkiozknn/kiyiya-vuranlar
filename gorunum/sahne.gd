@@ -14,11 +14,18 @@ var ek := Callable() # ara sahnede dünyaya eklenen çizim: (CanvasItem)
 var hayalet: Array = [] # yeri seçilen yapı: {tur, p, uygun, oyuncu}
 var _yazilar: Array = [] # {p, metin, omur, renk}
 const Kayit := preload("kayit.gd")
-const DURGUN := ["dal", "tas", "palmiye", "cali", "sarmasik", "meyve_cali", "agac", "cakmak", "yuva", "sik_sarmasik", "sandik", "kaya", "kayalik"]
-const SALIN := {"palmiye": 1.3, "agac": 0.9}   # rüzgârda salınma hızı (Cizim'dekiyle aynı)
-var _zemin_ag: Array = []
-var _aglar := {}                                # nesne ağları: [id, dolu, açık, salınım basamağı] -> ArrayMesh
-var _kopuk := {}                                # kıyı köpüğü çizgileri: genişlik basamağı -> noktalar
+const Orgu := preload("orgu.gd")
+var _zemin_ag: Array = []                       # [kara, su, çit ve işaretler]
+var _su: Node2D
+var _cit: Node2D
+var _zemin_m: ShaderMaterial
+var _ruzgar: ShaderMaterial
+var _alt: Node2D                                # nesnelerin altında kalan hareketli çizim: gemi, ara sahne eki
+var _ust: Node2D                                # nesnelerin üstü: imler, parçacıklar, yazılar
+var _duzen := preload("duzen.gd").new()         # durgun nesnelerin hazır ağları
+var _hedef: Array = []                          # oyuncu başına o karenin hedefi
+var _yengec := {}                               # [adım, kızgın] -> ağ
+var _yapi_ag := {}                              # değişmeyen yapılar: [tür, su] -> ağ
 
 
 func kur(d: Dunya) -> void:
@@ -26,25 +33,47 @@ func kur(d: Dunya) -> void:
 	if zemin == null:
 		zemin = Node2D.new()
 		zemin.draw.connect(_zemin_ciz)
+		var kara := ShaderMaterial.new()
+		kara.shader = preload("zemin.gdshader")
+		zemin.material = kara
+		_su = Node2D.new()
+		_su.draw.connect(func() -> void: _su.draw_mesh(_zemin_ag[1], null))
+		_zemin_m = ShaderMaterial.new()
+		_zemin_m.shader = preload("su.gdshader")
+		for r: Array in [["sig", Renk.SIG], ["orta", Renk.DENIZ.lerp(Renk.SIG, 0.5)], ["deniz", Renk.DENIZ], ["derin", Renk.DENIZ_DERIN], ["kopuk", Renk.KOPUK]]:
+			_zemin_m.set_shader_parameter(r[0], r[1])
+		for m: ShaderMaterial in [kara, _zemin_m]:
+			m.set_shader_parameter("doku", preload("res://doku/zemin.png"))
+		_su.material = _zemin_m
+		_cit = Node2D.new()
+		_cit.draw.connect(func() -> void: _cit.draw_mesh(_zemin_ag[2], null))
 		add_child(zemin)
+		add_child(_su)
+		add_child(_cit)
+		_alt = Node2D.new()
+		_alt.draw.connect(_alt_ciz)
+		add_child(_alt)
 		katman = Node2D.new()
+		_ruzgar = ShaderMaterial.new()
+		_ruzgar.shader = preload("ruzgar.gdshader")
+		katman.material = _ruzgar
 		katman.draw.connect(_katman_ciz)
 		add_child(katman)
+		_ust = Node2D.new()
+		_ust.draw.connect(_ust_ciz)
+		add_child(_ust)
 		kamera.position_smoothing_enabled = true
 		kamera.position_smoothing_speed = 6.0
 		add_child(kamera)
 		kamera.make_current()
 	parcaciklar = []
 	_yazilar = []
-	_aglar = {}
-	_kopuk = {}
-	zemin.queue_redraw()
+	_duzen.kur(d)
+	_zemin_ag = _zemin_kur()
+	for n: Node2D in [zemin, _su, _cit]:
+		n.queue_redraw()
 	kamera.position = d.oyuncular[0]["p"]
 	kamera.reset_smoothing()
-
-
-func zemini_yenile() -> void:
-	zemin.queue_redraw()
 
 
 func _process(dt: float) -> void:
@@ -83,7 +112,15 @@ func _process(dt: float) -> void:
 		y["p"] += Vector2(0, -28) * dt
 		y["omur"] -= dt
 	_yazilar = _yazilar.filter(func(y: Dictionary) -> bool: return y["omur"] > 0.0)
+	_hedef.clear()
+	for i in dunya.oyuncular.size():
+		_hedef.append(dunya.hedef_bul(i))
+	_duzen.guncelle()
+	_zemin_m.set_shader_parameter("zaman", zaman)
+	_ruzgar.set_shader_parameter("zaman", zaman)
+	_alt.queue_redraw()
 	katman.queue_redraw()
+	_ust.queue_redraw()
 
 
 ## Görünür alan (dünya koordinatı).
@@ -114,64 +151,151 @@ func _kaydir(pts: PackedVector2Array, d: Vector2) -> PackedVector2Array:
 	return s
 
 
-func _katman(c, pts: PackedVector2Array, renk: Color, golge: float = 8.0) -> void:
+func _katman(c, pts: PackedVector2Array, renk: Color, golge: float = 8.0, m := 0) -> void:
 	if pts.size() < 3:
 		return
 	if golge > 0.0:
+		c.malzeme(0)
 		c.draw_colored_polygon(_kaydir(pts, Vector2(golge * 0.5, golge)), Renk.GOLGE)
+	c.malzeme(m)
 	c.draw_colored_polygon(pts, renk)
+	c.malzeme(0)
+
+
+## Kıyının dışa ötelenmiş hâli (merkezden dışarı); ada merkezden bakınca yıldız biçimli olduğundan kendini kesmez.
+func _oteleme(uzak: float) -> PackedVector2Array:
+	var s := PackedVector2Array()
+	for q in _kiyi():
+		s.append(q + (q - Ada.MERKEZ).normalized() * uzak)
+	return s
+
+
+## Kapalı kıyı çizgisi, köşeleri yuvarlatılmış.
+func _kiyi() -> PackedVector2Array:
+	var k := dunya.ada.kiyi
+	var n := k.size()
+	var s := PackedVector2Array()
+	for i in n:
+		for t in 3:
+			s.append(k[i].cubic_interpolate(k[(i + 1) % n], k[(i - 1 + n) % n], k[(i + 2) % n], t / 3.0))
+	s.append(s[0])
+	return s
 
 
 func _zemin_ciz() -> void:
-	var c := Kayit.new()
+	zemin.draw_mesh(_zemin_ag[0], null)
+
+
+## Bir zemin katmanı, üstünü tamamen örten katmanların altı boş bırakılarak: aynı piksel üç kez boyanmasın.
+## Adayı düşey dilimlere böler ki örten katman dilimin içinde delik açmasın.
+func _oyuk(c, pts: PackedVector2Array, ortenler: Array, renk: Color, m: int) -> void:
+	c.malzeme(m)
+	var gen := 450.0
+	for i in range(-1, int(Ada.BOYUT.x / gen) + 2):
+		var x := i * gen
+		var kalan := Geometry2D.intersect_polygons(pts, PackedVector2Array([Vector2(x, -900), Vector2(x + gen, -900), Vector2(x + gen, 3500), Vector2(x, 3500)]))
+		for o: PackedVector2Array in ortenler:
+			var yeni: Array[PackedVector2Array] = []
+			for k in kalan:
+				var kes := Geometry2D.clip_polygons(k, o)
+				yeni.append_array([k] if kes.any(func(q: PackedVector2Array) -> bool: return Geometry2D.is_polygon_clockwise(q)) else kes)
+			kalan = yeni
+		for k in kalan:
+			c.draw_colored_polygon(k, renk)
+	c.malzeme(0)
+
+
+func _zemin_kur() -> Array:
+	var c := Orgu.new()
 	var a := dunya.ada
-	c.draw_rect(Rect2(-2000, -2000, Ada.BOYUT.x + 4000, Ada.BOYUT.y + 4000), Renk.DENIZ_DERIN)
-	for k: Array in [[260.0, Renk.DENIZ], [110.0, Renk.DENIZ.lerp(Renk.SIG, 0.5)], [45.0, Renk.SIG]]:
-		for parca in Geometry2D.offset_polygon(a.kiyi, k[0], Geometry2D.JOIN_ROUND):
-			c.draw_colored_polygon(parca, k[1])
-	# Kum
 	var kul := a.tur == "duman"
 	var cimen := Renk.KUL_CIMEN if kul else Renk.CIMEN
 	var orman := Renk.KUL_ORMAN if kul else Renk.ORMAN
-	_katman(c, a.kiyi, Renk.KUL_KUM if kul else Renk.KUM, 10.0)
-	# Çimenlik iç alan (kumsal bölgesinin üstü): ada içi ile kumsal çizgisi üstünün kesişimi.
 	var ust := PackedVector2Array(a.orman_cizgi)
 	ust.append(Vector2(Ada.BOYUT.x + 200, -300))
 	ust.append(Vector2(-200, -300))
-	var cim := Geometry2D.intersect_polygons(a.ic, ust)
-	for parca in cim:
-		_katman(c, parca, cimen, 6.0)
-		for parca2 in Geometry2D.offset_polygon(parca, -40.0, Geometry2D.JOIN_ROUND):
-			_katman(c, parca2, orman.lerp(cimen, 0.45), 6.0)
-	# Tepe: üç basamaklı kâğıt yığını.
 	var yay := PackedVector2Array(a.ucurum_cizgi)
 	yay.append(a.tepe_kose(300.0))
 	var tepe := Geometry2D.intersect_polygons(a.kiyi, yay)
+	var cim := Geometry2D.intersect_polygons(a.ic, ust)
+	var ormanlik: Array = []
+	var tepe_ici: Array = []
+	var cim_ici: Array = []
+	var orman_ici: Array = []
+	for p in tepe:
+		tepe_ici.append_array(Geometry2D.offset_polygon(p, -14.0))
+	for p in cim:
+		cim_ici.append_array(Geometry2D.offset_polygon(p, -14.0))
+		ormanlik.append_array(Geometry2D.offset_polygon(p, -40.0, Geometry2D.JOIN_ROUND))
+	for p: PackedVector2Array in ormanlik:
+		orman_ici.append_array(Geometry2D.offset_polygon(p, -14.0))
+	# Kum: kıyının biraz dışına taşar, dalga çekilince de altında kum var.
+	_oyuk(c, _oteleme(26.0).slice(0, -1), cim_ici + tepe_ici, Renk.KUL_KUM if kul else Renk.KUM, Orgu.KUM)
+	# Çimenlik iç alan (kumsal bölgesinin üstü): ada içi ile kumsal çizgisi üstünün kesişimi.
+	for p in cim:
+		_oyuk(c, _kaydir(p, Vector2(3, 6)), cim_ici, Renk.GOLGE, 0)
+		_oyuk(c, p, orman_ici + tepe_ici, cimen, Orgu.CIMEN)
+	for p: PackedVector2Array in ormanlik:
+		_oyuk(c, _kaydir(p, Vector2(3, 6)), orman_ici, Renk.GOLGE, 0)
+		_oyuk(c, p, tepe_ici, orman.lerp(cimen, 0.45), Orgu.CIMEN)
+	# Tepe: üç basamaklı kâğıt yığını.
 	for parca in tepe:
 		for i in 3:
 			for p2 in Geometry2D.offset_polygon(parca, -i * 70.0 - (0.0 if i == 0 else 10.0), Geometry2D.JOIN_ROUND):
 				var renk := (Renk.KUL_TEPE if kul else Renk.TEPE).lerp(Renk.KAYA_KOYU if kul else Renk.KAYA, i * 0.25)
 				if i == 0:
 					c.draw_colored_polygon(_kaydir(p2, Vector2(0, 16)), Renk.KAYA_KOYU)
-				_katman(c, _kaydir(p2, Vector2(0, -i * 6.0)), renk, 10.0)
+				_katman(c, _kaydir(p2, Vector2(0, -i * 6.0)), renk, 10.0, Orgu.KAYA)
 	# Krater: zirvenin ortasında kor.
 	if kul:
 		var kr := Vector2(520, 330)
 		c.draw_colored_polygon(Cizim.cokgen(kr, 92.0, 14, 0.2, 0.12, 4), Renk.KAYA_KOYU)
 		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(0, 5), 66.0, 13, 0.5, 0.12, 6), Renk.TEHLIKE.darkened(0.25))
 		c.draw_colored_polygon(Cizim.cokgen(kr + Vector2(2, 8), 40.0, 11, 0.1, 0.14, 2), Renk.ATES)
-	_zemin_ag = [c.ag()]
-	zemin.draw_mesh(_zemin_ag[0], null)
 	# Uçurum kenarı.
-	zemin.draw_polyline(a.ucurum_cizgi, Renk.KAYA_KOYU, 6.0, true)
+	c.draw_polyline(a.ucurum_cizgi, Renk.KAYA_KOYU, 6.0, true)
+	c.draw_polyline(_kaydir(a.ucurum_cizgi, Vector2(0, -4)), Renk.KAYA.lightened(0.2), 2.0, true)
 	# Dere
-	var dere := PackedVector2Array(a.dere)
-	var son: Vector2 = a.dere[a.dere.size() - 1]
-	dere.append(son + Vector2(30, 140))
-	zemin.draw_polyline(_kaydir(dere, Vector2(3, 5)), Renk.GOLGE, 22.0, true)
-	zemin.draw_polyline(dere, Renk.SU.darkened(0.15), 20.0, true)
-	zemin.draw_polyline(dere, Renk.SU, 12.0, true)
-	c = Kayit.new()
+	var dn := PackedVector2Array(a.dere)
+	dn.append((a.dere[-1] as Vector2) + Vector2(30, 140))
+	var yol := PackedVector2Array()
+	for i in dn.size() - 1:
+		for t in 6:
+			yol.append(dn[i].cubic_interpolate(dn[i + 1], dn[maxi(i - 1, 0)], dn[mini(i + 2, dn.size() - 1)], t / 6.0))
+	yol.append(dn[-1])
+	var sol := PackedVector2Array()
+	var sag := PackedVector2Array()
+	var us := PackedVector2Array()
+	var ug := PackedVector2Array()
+	var boy := 0.0
+	for i in yol.size():
+		var yon := (yol[mini(i + 1, yol.size() - 1)] - yol[maxi(i - 1, 0)]).normalized().orthogonal()
+		var en := 11.5 + sin(i * 0.9) * 1.6
+		if i > 0:
+			boy += yol[i].distance_to(yol[i - 1])
+		sol.append(yol[i] + yon * en)
+		sag.append(yol[i] - yon * en)
+		us.append(Vector2(80.0 + boy / 140.0, 1.0))
+		ug.append(Vector2(80.0 + boy / 140.0, -1.0))
+	c.draw_polyline(_kaydir(yol, Vector2(3, 5)), Renk.GOLGE, 24.0, true)
+	var aglar: Array = [c.ag()]
+	c = Orgu.new()
+	c.serit(sol, sag, us, ug)
+	# Deniz: kıyıdan açığa giden şerit. İç kenarı kumun üstüne taşar; dalga orada gidip gelir.
+	var once := _oteleme(-36.0)
+	var o_u := -36.0
+	for uzak: float in [0.0, 60.0, 280.0, 2600.0]:
+		var dis := _oteleme(uzak)
+		var ua := PackedVector2Array()
+		var ub := PackedVector2Array()
+		for i in dis.size():
+			ua.append(Vector2(52.0, o_u))
+			ub.append(Vector2(52.0, uzak))
+		c.serit(once, dis, ua, ub)
+		once = dis
+		o_u = uzak
+	aglar.append(c.ag())
+	c = Orgu.new()
 	# Kumsal ile orman arasındaki sık çalı şeridi (geçit dışında).
 	for i in range(0, 260):
 		var q := _cizgi_noktasi(a.orman_cizgi, i / 259.0)
@@ -184,7 +308,11 @@ func _zemin_ciz() -> void:
 		if not a.karada(q, 10.0) or q.distance_to(a.orman_kapi) < 70.0:
 			continue
 		var r := 17.0 + sin(i * 2.7) * 5.0
-		c.draw_circle(q + Vector2(0, sin(i * 1.3) * 5.0), r, Renk.ORMAN_KOYU if i % 3 else Renk.ORMAN)
+		var m := q + Vector2(0, sin(i * 1.3) * 5.0)
+		var y := Renk.ORMAN_KOYU if i % 3 else Renk.ORMAN
+		c.draw_colored_polygon(Cizim.lobut(m, r, i), y)
+		c.draw_colored_polygon(Cizim.lobut(m + Vector2(-r * 0.2, -r * 0.28), r * 0.6, i + 2), y.lightened(0.10))
+		Cizim.yapraklar(c, m, r * 0.72, i, 5, y.lightened(0.26))
 	# Sal yeri işareti: kazık ve bez parçası.
 	var s := a.sal_yeri
 	c.draw_line(s + Vector2(3, 5), s + Vector2(3, -35), Renk.GOLGE, 5.0)
@@ -192,36 +320,9 @@ func _zemin_ciz() -> void:
 	c.draw_colored_polygon(PackedVector2Array([s + Vector2(0, -40), s + Vector2(24, -33), s + Vector2(0, -26)]), Renk.TEHLIKE)
 	for k in 3:
 		c.draw_line(s + Vector2(-30 + k * 22, 22), s + Vector2(-14 + k * 22, 30), Renk.GOVDE, 4.0)
-	_zemin_ag.append(c.ag())
-	zemin.draw_mesh(_zemin_ag[1], null)
-
-
-## Kıyıdan uzaklık çizgisi; çeyrek piksellik basamaklarla saklanır.
-func _kopuk_cizgi(uzak: float) -> PackedVector2Array:
-	var k := roundi(uzak * 4.0)
-	if not _kopuk.has(k):
-		_kopuk[k] = _kapali(Geometry2D.offset_polygon(dunya.ada.kiyi, k * 0.25, Geometry2D.JOIN_ROUND))
-	return _kopuk[k]
-
-
-## Hareketsiz nesnenin ağı bir kez kurulur; salınanlar yarım piksellik basamaklarla.
-func _nesne_ciz(c: CanvasItem, n: Dictionary) -> void:
-	if not n["tur"] in DURGUN:
-		var k := Kayit.new()
-		Cizim.nesne(k, n, zaman)
-		k.bas(c)
-		return
-	var bas := 0
-	if SALIN.has(n["tur"]):
-		bas = roundi(sin(zaman * SALIN[n["tur"]] + int(n["id"])) * 4.0)
-	var ad := [n["id"], n["tur"], n["dolu"], n.get("acik", false), bas]
-	if not _aglar.has(ad):
-		var k := Kayit.new()
-		var kopya := n.duplicate()
-		kopya["p"] = Vector2.ZERO
-		Cizim.nesne(k, kopya, (asin(bas / 4.0) - int(n["id"])) / float(SALIN.get(n["tur"], 1.0)))
-		_aglar[ad] = k.ag()
-	c.draw_mesh(_aglar[ad], null, Transform2D(0.0, n["p"]))
+	Cizim.tas_halka(c, dunya.zirve)
+	aglar.append(c.ag())
+	return aglar
 
 
 func _cizgi_noktasi(cz: PackedVector2Array, t: float) -> Vector2:
@@ -232,63 +333,80 @@ func _cizgi_noktasi(cz: PackedVector2Array, t: float) -> Vector2:
 
 # ---------------------------------------------------------------- dinamik katman
 
-func _katman_ciz() -> void:
-	var c := katman
-	var a := dunya.ada
-	var alan := gorunur()
-	# Kıyı köpüğü: dalgayla nefes alan iki halka.
-	var nefes := 0.5 + 0.5 * sin(zaman * 1.1)
-	c.draw_polyline(_kopuk_cizgi(10.0 + nefes * 8.0), Color(Renk.KOPUK, 0.55 - nefes * 0.25), 3.0, true)
-	c.draw_polyline(_kopuk_cizgi(28.0 + nefes * 14.0), Color(Renk.KOPUK, 0.22), 2.0, true)
-	var kt := Kayit.new()
-	Cizim.tas_halka(kt, dunya.zirve)
-	kt.bas(c)
+func _alt_ciz() -> void:
 	if dunya.gemi_var():
 		var gp := dunya.gemi_konum()
-		if alan.grow(120.0).has_point(gp):
-			Cizim.gemi(c, gp, zaman, dunya.gemi_gordu)
+		if gorunur().grow(120.0).has_point(gp):
+			Cizim.gemi(_alt, gp, zaman, dunya.gemi_gordu)
 	if ek.is_valid():
-		ek.call(c)
+		ek.call(_alt)
+
+
+func _katman_ciz() -> void:
+	var alan := gorunur()
 	var liste: Array = []
-	for n: Dictionary in dunya.nesneler:
-		if (n["var"] or n["tur"] in ["agac", "palmiye", "cali", "meyve_cali", "yuva"]) and alan.has_point(n["p"]):
-			if not n["var"] and n["tur"] in ["cali"]:
-				continue
-			liste.append([(n["p"] as Vector2).y, 0, n])
+	if dunya.ada.tur == "duman":
+		for n: Dictionary in dunya.nesneler:
+			if n["tur"] == "baca" and n["var"] and alan.has_point(n["p"]):
+				liste.append([(n["p"] as Vector2).y, (n["p"] as Vector2).x, _tek_ciz.bind(func(k) -> void: Cizim.nesne(k, n, zaman))])
 	for y: Dictionary in dunya.yapilar:
 		if alan.has_point(y["p"]):
-			liste.append([(y["p"] as Vector2).y, 1, y])
+			liste.append([(y["p"] as Vector2).y, (y["p"] as Vector2).x, _yapi_ciz.bind(y)])
 	for h: Dictionary in dunya.hayvanlar:
-		if alan.has_point(h["p"]):
-			liste.append([(h["p"] as Vector2).y, 2, h])
+		if h["durum"] != "olu" and alan.has_point(h["p"]):
+			liste.append([(h["p"] as Vector2).y, (h["p"] as Vector2).x, _hayvan_ciz.bind(h)])
 	for i in dunya.oyuncular.size():
-		liste.append([(dunya.oyuncular[i]["p"] as Vector2).y, 3, i])
+		liste.append([(dunya.oyuncular[i]["p"] as Vector2).y, (dunya.oyuncular[i]["p"] as Vector2).x, _oyuncu_ciz.bind(i)])
 	liste.sort_custom(func(x: Array, z: Array) -> bool: return x[0] < z[0])
-	var gc := dunya.gece()
-	for e: Array in liste:
-		match e[1]:
-			0:
-				_nesne_ciz(c, e[2])
-			1:
-				var k := Kayit.new()
-				Cizim.yapi(k, e[2], zaman)
-				k.bas(c)
-			2:
-				var k := Kayit.new()
-				Cizim.hayvan(k, e[2], zaman, gc)
-				k.bas(c)
-			3:
-				var i: int = e[2]
-				var o: Dictionary = dunya.oyuncular[i]
-				var oran := 0.0
-				if o["hedef"] >= 0 and o["is_t"] > 0.0:
-					var h := dunya.hedef_bul(i)
-					var sure: float = dunya.is_suresi(h[0], h[1]) if h[0] != "" else 0.0
-					if sure > 0.0:
-						oran = clampf(float(o["is_t"]) / sure, 0.0, 1.0)
-				var k := Kayit.new()
-				Cizim.oyuncu(k, o, i, zaman, oran)
-				k.bas(c)
+	_duzen.ciz(katman, alan, liste)
+
+
+func _tek_ciz(ne: Callable) -> void:
+	var k := Kayit.new()
+	ne.call(k)
+	k.bas(katman)
+
+
+## Yengecin sekiz adımı hazır ağdır; ada kıyısında çok yengeç olur.
+func _hayvan_ciz(h: Dictionary) -> void:
+	if h["tur"] != "yengec":
+		_tek_ciz(func(k) -> void: Cizim.hayvan(k, h, zaman, dunya.gece()))
+		return
+	var ad := Vector2i(int(fposmod((zaman + h["id"]) * 12.0, TAU) / TAU * 8.0) % 8, int(dunya.gece() and h["durum"] in ["saldir", "isik"]))
+	if not _yengec.has(ad):
+		var k := Kayit.new()
+		Cizim.yengec(k, Vector2.ZERO, Vector2.RIGHT, ad.x * TAU / 8.0 / 12.0, ad.y == 1)
+		_yengec[ad] = k.ag()
+	katman.draw_mesh(_yengec[ad], null, Transform2D(0.0, h["p"]))
+
+
+func _yapi_ciz(y: Dictionary) -> void:
+	if y["tur"] in ["ates", "isaret"]:
+		_tek_ciz(func(k) -> void: Cizim.yapi(k, y, zaman))
+		return
+	var ad := [y["tur"], int(y.get("su", 0))]
+	if not _yapi_ag.has(ad):
+		var k := Kayit.new()
+		var kopya := y.duplicate()
+		kopya["p"] = Vector2.ZERO
+		Cizim.yapi(k, kopya, 0.0)
+		_yapi_ag[ad] = k.ag()
+	katman.draw_mesh(_yapi_ag[ad], null, Transform2D(0.0, y["p"]))
+
+
+func _oyuncu_ciz(i: int) -> void:
+	var o: Dictionary = dunya.oyuncular[i]
+	var oran := 0.0
+	if o["hedef"] >= 0 and o["is_t"] > 0.0:
+		var h: Array = _hedef[i] if i < _hedef.size() else ["", -1]
+		var sure: float = dunya.is_suresi(h[0], h[1]) if h[0] != "" else 0.0
+		if sure > 0.0:
+			oran = clampf(float(o["is_t"]) / sure, 0.0, 1.0)
+	_tek_ciz(func(k) -> void: Cizim.oyuncu(k, o, i, zaman, oran))
+
+
+func _ust_ciz() -> void:
+	var c := Kayit.new(_ust)
 	for y: Dictionary in hayalet:
 		var renk: Color = Color("9fe07a") if y["uygun"] else Renk.TEHLIKE
 		var hp: Vector2 = y["p"]
@@ -305,8 +423,7 @@ func _katman_ciz() -> void:
 		var o: Dictionary = dunya.oyuncular[i]
 		if o["baygin"]:
 			continue
-		var h := dunya.hedef_bul(i)
-		var hp := hedef_konum(h)
+		var hp := hedef_konum(_hedef[i] if i < _hedef.size() else ["", -1])
 		if hp.x > -9000.0:
 			c.draw_arc(hp + Vector2(0, 6), 22.0 + sin(zaman * 5.0) * 2.0, 0, TAU, 28, Color(Renk.OYUNCU[i % 2], 0.85), 2.5, true)
 	# Oyuncu işareti: ağaç altında kalsa da yeri görünsün.
@@ -319,21 +436,13 @@ func _katman_ciz() -> void:
 		c.draw_colored_polygon(PackedVector2Array([q + Vector2(-5, -7), q + Vector2(5, -7), q + Vector2(0, 0)]), renk)
 	for p: Dictionary in parcaciklar:
 		c.draw_circle(p["p"], p["r"], Color(p["renk"], clampf(p["omur"] * 2.0, 0.0, 1.0)))
+	c.bas(_ust)
 	var f := ThemeDB.fallback_font
 	for y: Dictionary in _yazilar:
 		var renk: Color = y["renk"]
 		var al := clampf(float(y["omur"]) * 1.6, 0.0, 1.0)
 		c.draw_string_outline(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 4, Color(Renk.MUREKKEP, al))
 		c.draw_string(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(renk, al))
-
-
-func _kapali(parcalar: Array) -> PackedVector2Array:
-	if parcalar.is_empty():
-		return PackedVector2Array()
-	var p: PackedVector2Array = parcalar[0]
-	var k := PackedVector2Array(p)
-	k.append(p[0])
-	return k
 
 
 func hedef_konum(h: Array) -> Vector2:

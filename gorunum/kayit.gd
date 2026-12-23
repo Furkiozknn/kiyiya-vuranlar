@@ -197,6 +197,12 @@ func draw_texture_rect(t: Texture2D, k: Rect2, dose: bool, renk := Color.WHITE) 
 	_geri()
 
 
+## Başka bir kaydı o anki dönüşümle ekler.
+func ekle(k) -> void:
+	v.append_array(_d * k.v if _donuk else k.v)
+	r.append_array(k.r)
+
+
 ## Kalıcı ağ: değişmeyen şeyler bir kez kurulur, her karede yalnız çizilir.
 func ag() -> ArrayMesh:
 	var m := ArrayMesh.new()

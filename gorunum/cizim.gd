@@ -24,6 +24,27 @@ static func cokgen(merkez: Vector2, r: float, n: int, aci: float = 0.0, puruz: f
 	return pts
 
 
+## Yaprak kümesi: kenarı lob lob dalgalı daire.
+static func lobut(merkez: Vector2, r: float, tohum: int, basik: float = 1.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	var lob := 6 + tohum % 3
+	for i in lob * 4:
+		var a := TAU * i / (lob * 4) + tohum
+		var rr := r * (0.93 + 0.08 * absf(sin(a * lob * 0.5)) + 0.05 * sin(a * 2.0 + tohum * 1.7))
+		pts.append(merkez + Vector2(cos(a), sin(a) * basik) * rr)
+	return pts
+
+
+## Kümenin üstüne serpilen küçük yaprak vuruşları.
+static func yapraklar(c, merkez: Vector2, r: float, tohum: int, adet: int, renk: Color, s: float = 1.0) -> void:
+	for i in adet:
+		var a := i * 2.399 + tohum
+		var q := merkez + Vector2(cos(a), sin(a)) * r * sqrt((i + 0.5) / adet)
+		var y := Vector2.from_angle(a * 1.7 + tohum) * 3.4 * s
+		var g := y.orthogonal() * 0.42
+		c.draw_colored_polygon(PackedVector2Array([q - y, q + g, q + y, q - g]), renk)
+
+
 static func nesne(c, n: Dictionary, zaman: float, s: float = 1.0) -> void:
 	var p: Vector2 = n["p"]
 	var tohum: int = int(n["id"])
@@ -84,6 +105,12 @@ static func kaya(c, p: Vector2, t: int, r: float, s: float = 1.0) -> void:
 	c.draw_colored_polygon(pts, Renk.KAYA_KOYU)
 	c.draw_colored_polygon(cokgen(p + Vector2(-r * 0.15, -r * 0.2), r * 0.78, 8, t * 0.3, 0.14, t + 1), Renk.KAYA)
 	c.draw_colored_polygon(cokgen(p + Vector2(-r * 0.3, -r * 0.35), r * 0.35, 6, t, 0.1, t + 2), Renk.KAYA.lightened(0.22))
+	var ca := t * 1.9
+	var q := p + Vector2(r * 0.12, r * 0.02)
+	c.draw_polyline(PackedVector2Array([q, q + Vector2(cos(ca), sin(ca)) * r * 0.3, q + Vector2(cos(ca + 0.5), sin(ca + 0.5)) * r * 0.58]), Renk.KAYA_KOYU.darkened(0.15), 1.6 * s)
+	c.draw_polyline(PackedVector2Array([p + Vector2(-r * 0.52, -r * 0.32), p + Vector2(-r * 0.36, -r * 0.62), p + Vector2(-r * 0.02, -r * 0.7)]), Renk.KAYA.lightened(0.45), 1.6 * s)
+	if t % 3 == 0:
+		yapraklar(c, p + Vector2(r * 0.45, r * 0.42), r * 0.3, t, 5, Renk.ORMAN, s)
 
 
 ## Buhar bacası: kızgın ağızlı kaya öbeği, yükselen buhar ve ısıttığı halka.
@@ -109,6 +136,7 @@ static func palmiye(c, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 
 	c.draw_set_transform(Vector2.ZERO)
 	c.draw_circle(p + Vector2(3, 3) * s, 6.0 * s, Renk.GOLGE)
 	c.draw_line(p, tepe, Renk.GOVDE, 8.0 * s)
+	c.draw_line(p + Vector2(-2.4, 0) * s, tepe + Vector2(-2.4, 0) * s, Renk.GOVDE.lightened(0.22), 2.0 * s)
 	for k in 4:
 		c.draw_line(p.lerp(tepe, k / 4.0) + Vector2(-4, 0) * s, p.lerp(tepe, k / 4.0) + Vector2(4, 0) * s, Renk.GOVDE.darkened(0.25), 2.0 * s)
 	var salin := sin(zaman * 1.3 + t) * 0.06
@@ -116,8 +144,11 @@ static func palmiye(c, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 
 		var a := TAU * i / 7.0 + t * 0.5 + salin
 		var uc := tepe + Vector2(cos(a), sin(a) * 0.75) * 34.0 * s
 		var dik := Vector2(-sin(a), cos(a)) * 7.0 * s
-		var yaprak := PackedVector2Array([tepe, tepe.lerp(uc, 0.5) + dik, uc, tepe.lerp(uc, 0.55) - dik * 0.4])
-		c.draw_colored_polygon(yaprak, Renk.ORMAN if i % 2 == 0 else Renk.CIMEN.darkened(0.08))
+		var yr := Renk.ORMAN if i % 2 == 0 else Renk.CIMEN.darkened(0.08)
+		var yaprak := PackedVector2Array([tepe, tepe.lerp(uc, 0.28) + dik * 0.95, tepe.lerp(uc, 0.42) + dik * 0.72, tepe.lerp(uc, 0.56) + dik * 0.98, tepe.lerp(uc, 0.70) + dik * 0.55, tepe.lerp(uc, 0.82) + dik * 0.62, uc,
+			tepe.lerp(uc, 0.74) - dik * 0.42, tepe.lerp(uc, 0.62) - dik * 0.26, tepe.lerp(uc, 0.48) - dik * 0.5, tepe.lerp(uc, 0.30) - dik * 0.34])
+		c.draw_colored_polygon(yaprak, yr)
+		c.draw_line(tepe, tepe.lerp(uc, 0.86), yr.lightened(0.28), 1.3 * s)
 	if dolu:
 		for i in 3:
 			c.draw_circle(tepe + Vector2(cos(i * 2.1), sin(i * 2.1)) * 6.0 * s, 4.5 * s, Renk.GOVDE.darkened(0.2))
@@ -128,8 +159,9 @@ static func cali(c, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
 	golge_daire(c, p, r * 1.1, s * 0.6)
 	c.draw_circle(p + Vector2(-r * 0.5, 0), r * 0.8, Renk.ORMAN)
 	c.draw_circle(p + Vector2(r * 0.5, 0), r * 0.8, Renk.ORMAN)
-	c.draw_circle(p + Vector2(0, -r * 0.45), r * 0.85, Renk.CIMEN)
-	c.draw_circle(p + Vector2(-r * 0.2, -r * 0.65), r * 0.35, Renk.YAPRAK_ACIK)
+	c.draw_colored_polygon(lobut(p + Vector2(0, -r * 0.45), r * 0.9, t), Renk.CIMEN)
+	yapraklar(c, p + Vector2(0, r * 0.1), r * 0.9, t, 6, Renk.ORMAN_KOYU, s)
+	yapraklar(c, p + Vector2(-r * 0.15, -r * 0.6), r * 0.5, t + 1, 6, Renk.YAPRAK_ACIK, s)
 
 
 static func sarmasik(c, p: Vector2, t: int, dolu: bool, s: float = 1.0) -> void:
@@ -165,9 +197,12 @@ static func agac(c, p: Vector2, t: int, dolu: bool, zaman: float, s: float = 1.0
 	c.draw_line(p, tepe, Renk.GOVDE, 9.0 * s)
 	var salin := Vector2(sin(zaman * 0.9 + t) * 1.5, 0) * s
 	# Üç kâğıt katmanı: koyu taban, orta, açık tepe.
-	c.draw_colored_polygon(cokgen(tepe + salin * 0.5, r, 11, t, 0.12, t), Renk.ORMAN_KOYU)
-	c.draw_colored_polygon(cokgen(tepe + Vector2(-r * 0.08, -r * 0.14) + salin, r * 0.78, 10, t + 0.3, 0.12, t + 1), Renk.ORMAN)
-	c.draw_colored_polygon(cokgen(tepe + Vector2(-r * 0.2, -r * 0.3) + salin * 1.4, r * 0.42, 8, t, 0.1, t + 2), Renk.CIMEN)
+	c.draw_colored_polygon(lobut(tepe + salin * 0.5, r * 1.02, t), Renk.ORMAN_KOYU)
+	yapraklar(c, tepe + Vector2(r * 0.1, r * 0.16) + salin * 0.7, r * 0.86, t, 14, Renk.ORMAN_KOYU.lightened(0.10), s * 1.3)
+	c.draw_colored_polygon(lobut(tepe + Vector2(-r * 0.08, -r * 0.14) + salin, r * 0.78, t + 1), Renk.ORMAN)
+	yapraklar(c, tepe + Vector2(-r * 0.05, -r * 0.1) + salin * 1.1, r * 0.7, t + 3, 14, Renk.ORMAN.lightened(0.14), s * 1.3)
+	c.draw_colored_polygon(lobut(tepe + Vector2(-r * 0.2, -r * 0.3) + salin * 1.4, r * 0.42, t + 2), Renk.CIMEN)
+	yapraklar(c, tepe + Vector2(-r * 0.22, -r * 0.34) + salin * 1.5, r * 0.36, t + 5, 7, Renk.YAPRAK_ACIK, s * 1.3)
 
 
 static func cakmak(c, p: Vector2, t: int, s: float = 1.0) -> void:

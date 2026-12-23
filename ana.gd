@@ -44,6 +44,7 @@ func _ready() -> void:
 	ust.layer = 10
 	add_child(ust)
 	arayuz = preload("res://gorunum/arayuz.gd").new()
+	arayuz.hedefler = sahne._hedef
 	ust.add_child(arayuz)
 	arayuz.istek.connect(_istek)
 	arayuz.web = OS.has_feature("web")
@@ -842,6 +843,7 @@ func _tikla_testi() -> void:
 	await _tus(KEY_LEFT, 0.5)
 	sonuc.append(["2. oyuncu sola yürüdü, 1. yerinde", (dunya.oyuncular[1]["p"] as Vector2).x < q0.x - 30.0 and (dunya.oyuncular[0]["p"] as Vector2).distance_to(a0) < 2.0])
 	var dal2 := _en_yakin("dal")
+	dunya.hayvanlar = []      # yanından geçen yengeç hedefi çalmasın
 	dunya.oyuncular[1]["p"] = (dal2["p"] as Vector2) + Vector2(0, 34)
 	dunya.oyuncular[1]["yon"] = Vector2.UP
 	var h1 := dunya.hedef_bul(1)

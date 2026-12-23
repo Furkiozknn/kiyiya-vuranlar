@@ -24,7 +24,7 @@ var kademe := 0
 var _goruntu := "oto"            # oto, net, hafif
 var _surum: String = ProjectSettings.get_setting("application/config/version", "")
 var _goruntu_d: Button
-var _olc_t := -4.0               # hız ölçüm penceresi; açılışın ilk saniyeleri sayılmaz
+var _olc_t := -12.0              # hız ölçüm penceresi; açılışın ilk saniyeleri sayılmaz
 var _olc_n := 0
 var _olc_once := 0.0             # kademe düşürülmeden önceki kare hızı
 var _olc_bitti := false
@@ -148,7 +148,7 @@ func _goruntu_yaz() -> void:
 		_goruntu_d.text = ("Graphics: " if ingilizce else "Görüntü: ") + ({"oto": "Auto", "net": "Sharp", "hafif": "Light"} if ingilizce else {"oto": "Otomatik", "net": "Net", "hafif": "Hafif"})[_goruntu]
 
 
-## Otomatik: üç saniyelik ortalama iki kez 48 karenin altındaysa çözünürlük bir kademe iner; inmek hız kazandırmadıysa geri alınır.
+## Otomatik: üç saniyelik ortalama iki kez 42 karenin altındaysa çözünürlük bir kademe iner; inmek hız kazandırmadıysa geri alınır.
 func _hiz_olc(dt: float) -> void:
 	if _goruntu != "oto" or _olc_bitti:
 		return
@@ -171,7 +171,7 @@ func _hiz_olc(dt: float) -> void:
 		_sakla(_kademe_adi(), str(kademe))
 		return
 	_olc_once = 0.0
-	_olc_dusuk = _olc_dusuk + 1 if hiz < 48.0 else 0
+	_olc_dusuk = _olc_dusuk + 1 if hiz < 42.0 else 0
 	if _olc_dusuk >= 2 and kademe < 2:      # tek yavaş pencere açılış takılması olabilir
 		_olc_dusuk = 1
 		_olc_once = hiz

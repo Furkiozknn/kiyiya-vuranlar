@@ -1,6 +1,7 @@
 extends Control
 ## Bütün arayüz: menüler, oyun içi gösterge, üretim paneli, bildirimler, bitiş ekranı.
-## Fare tıklaması event.position ile çözülür; düğme alanları her çizimde yeniden kurulur.
+## Fare tıklaması event.position ile çözülür; düğme alanları bölüm çizilirken kurulur.
+## Gösterge bölüm bölüm ayrı düğümlerdedir: bir bölüm yalnız imzası (gösterdiği değerler) değişince yeniden çizilir.
 
 signal istek(eylem: String, veri: Variant)
 
@@ -20,7 +21,23 @@ var web := false
 var panel_oyuncu := -1
 var secili := 0
 var zaman := 0.0
-var _dugmeler: Array = [] # [Rect2, eylem, veri]
+var hedefler: Array = []       # sahnenin o karede bulduğu hedefler (oyuncu başına)
+var _dugmeler: Array:          # [Rect2, eylem, veri], çizim sırasıyla
+	get:
+		var t: Array = []
+		for ad: String in BOLUM:
+			t.append_array(_basilir[ad])
+		return t
+const BOLUM := ["cerceve", "kart", "gun", "gunes", "hedef", "canta", "gemi", "ipucu", "haber", "panel", "dur", "ust"]
+var _basilir := {}
+var _dugum := {}
+var _imza := {}
+var _c: Kayit                  # o an çizilen bölümün kaydı: şekiller tek çizim, yazılar en sonda art arda
+var _yazilar: Array = []
+var _bolum := "ust"
+var _oneri: Dictionary = {"metin": "", "tarif": ""}
+var _oneri_t := 0.0
+var _kare := false
 var _fare := Vector2(-1, -1)
 var _bildirim: Array = [] # {metin, omur, renk}
 var _son_ozet: Dictionary = {}
@@ -37,6 +54,14 @@ func _ready() -> void:
 	_font = ThemeDB.fallback_font
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
+	for ad: String in BOLUM:
+		var n := Control.new()
+		n.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		n.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		n.draw.connect(_bolum_ciz.bind(ad))
+		add_child(n)
+		_dugum[ad] = n
+		_basilir[ad] = []
 
 
 func _process(dt: float) -> void:
@@ -45,7 +70,7 @@ func _process(dt: float) -> void:
 	for b: Dictionary in _bildirim:
 		b["omur"] -= dt
 	_bildirim = _bildirim.filter(func(b: Dictionary) -> bool: return b["omur"] > 0.0)
-	queue_redraw()
+	_yenile(dt)
 
 
 func bildir(metin: String, renk: Color = Renk.YAZI) -> void:
@@ -122,44 +147,176 @@ func _gui_input(e: InputEvent) -> void:
 
 
 func _dugme(r: Rect2, metin: String, eylem: String, veri: Variant = null, boy: int = 22, vurgu: bool = false) -> void:
-	_dugmeler.append([r, eylem, veri])
+	_basilir[_bolum].append([r, eylem, veri])
 	var ust := r.has_point(_fare)
 	var taban := Renk.ALTIN if vurgu else Renk.KAGIT
-	draw_rect(Rect2(r.position + Vector2(4, 5), r.size), Color(0, 0, 0, 0.3))
-	draw_rect(r, taban.lightened(0.12) if ust else taban)
-	draw_rect(Rect2(r.position + Vector2(0, r.size.y - 5), Vector2(r.size.x, 5)), taban.darkened(0.18))
+	_c.draw_rect(Rect2(r.position + Vector2(4, 5), r.size), Color(0, 0, 0, 0.3))
+	_c.draw_rect(r, taban.lightened(0.12) if ust else taban)
+	_c.draw_rect(Rect2(r.position + Vector2(0, r.size.y - 5), Vector2(r.size.x, 5)), taban.darkened(0.18))
 	_yazi(r.position + Vector2(0, r.size.y * 0.5 + boy * 0.36), metin, boy, Renk.MUREKKEP, r.size.x, HORIZONTAL_ALIGNMENT_CENTER)
 
 
 func _yazi(p: Vector2, metin: String, boy: int, renk: Color, gen: float = -1.0, hiza := HORIZONTAL_ALIGNMENT_LEFT, kenar := 0) -> void:
-	metin = tr(metin)
-	if kenar > 0:
-		draw_string_outline(_font, p, metin, hiza, gen, boy, kenar, Color(Renk.MUREKKEP, renk.a))
-	draw_string(_font, p, metin, hiza, gen, boy, renk)
+	_yazilar.append([p, tr(metin), boy, renk, gen, hiza, kenar])
 
 
 func _panel(r: Rect2, renk: Color = Renk.PANEL) -> void:
-	draw_rect(Rect2(r.position + Vector2(5, 6), r.size), Color(0, 0, 0, 0.25))
-	draw_rect(r, renk)
-	draw_rect(r, Renk.PANEL_KENAR, false, 2.0)
+	_c.draw_rect(Rect2(r.position + Vector2(5, 6), r.size), Color(0, 0, 0, 0.25))
+	_c.draw_rect(r, renk)
+	_c.draw_rect(r, Renk.PANEL_KENAR, false, 2.0)
 
 
 # ---------------------------------------------------------------- çizim
 
-func _draw() -> void:
-	_dugmeler = []
-	var ekran := size
-	match mod:
-		"menu":
-			_menu(ekran)
-		"nasil":
-			_nasil(ekran)
-		"oyun", "duraklat":
-			_gosterge(ekran)
-			if mod == "duraklat":
-				_duraklat(ekran)
-		"son":
-			_son(ekran)
+func _bolum_ciz(ad: String) -> void:
+	_c = Kayit.new()
+	_yazilar = []
+	_bolum_kur(ad)
+	var n: Control = _dugum[ad]
+	_c.bas(n)
+	for y: Array in _yazilar:
+		if y[6] > 0:
+			n.draw_string_outline(_font, y[0], y[1], y[5], y[4], y[2], y[6], Color(Renk.MUREKKEP, (y[3] as Color).a))
+	for y: Array in _yazilar:
+		n.draw_string(_font, y[0], y[1], y[5], y[4], y[2], y[3])
+
+
+func _bolum_kur(ad: String) -> void:
+	_bolum = ad
+	_basilir[ad] = []
+	var e := size
+	var oyunda := mod in ["oyun", "duraklat"] and dunya != null
+	if ad == "ust":
+		match mod:
+			"menu":
+				_menu(e)
+			"nasil":
+				_nasil(e)
+			"duraklat":
+				_duraklat(e)
+			"son":
+				_son(e)
+	elif oyunda:
+		match ad:
+			"cerceve":
+				var a := _tehlike()
+				if a > 0.0:
+					_cerceve(e, Color(Renk.TEHLIKE, a))
+			"kart":
+				for i in dunya.oyuncular.size():
+					_oyuncu_karti(Vector2(14, 14 + i * 92), i)
+			"gun":
+				_gun_karti(e)
+			"gunes":
+				_gunes()
+			"hedef":
+				_hedef_karti(e)
+			"canta":
+				_canta(e)
+			"gemi":
+				if _gemi_gecesi():
+					_gemi_karti(e)
+			"ipucu":
+				for i in dunya.oyuncular.size():
+					_ipucu(e, i)
+			"haber":
+				var y := 128.0 + (24.0 if _gemi_gecesi() else 0.0)
+				for b: Dictionary in _bildirim:
+					var al := clampf(float(b["omur"]) * 2.0, 0.0, 1.0)
+					_yazi(Vector2(e.x * 0.5 - 360, y), b["metin"], 20, Color(b["renk"], al), 720, HORIZONTAL_ALIGNMENT_CENTER, 6)
+					y += 28
+			"panel":
+				if panel_oyuncu >= 0:
+					_uretim_paneli(e)
+			"dur":
+				_dugme(Rect2(e.x * 0.5 + 170, 14, 40, 40), "II", "duraklat", null, 18)
+
+
+func _yenile(dt: float) -> void:
+	var oyunda := mod in ["oyun", "duraklat"] and dunya != null
+	var genel := [size, TranslationServer.get_locale(), oyunda]
+	_denetle("ust", [genel, mod, _fare if mod != "oyun" else Vector2.ZERO, kayit_var, ses_acik, muzik_acik, zorluk, ada_turu, rekorlar.hash(), web, _son_ozet.hash()])
+	if not oyunda:
+		for ad: String in BOLUM:
+			if ad != "ust":
+				_denetle(ad, [genel])
+		return
+	_kare = not _kare                              # değerler iki karede bir denetlenir
+	if _kare and _imza.get("dur", [[]])[0] == genel:
+		return
+	dt *= 2.0
+	var d := dunya
+	_oneri_t -= dt
+	if _oneri_t <= 0.0:
+		_oneri_t = 0.2
+		_oneri = Rehber.siradaki(d)
+	var hizli := int(zaman * 4.0) % 2
+	var kart: Array = [genel]
+	var ipucu: Array = [genel]
+	for i in d.oyuncular.size():
+		var o: Dictionary = d.oyuncular[i]
+		kart.append_array([o["baygin"], o["mesale"]])
+		for alan: String in ["can", "tok", "su"]:
+			var deger: float = o[alan]
+			var anahtar := "%d_%s" % [i, alan]
+			var g: float = lerpf(float(_canlanma.get(anahtar, deger)), deger, 1.0 - pow(0.85, dt * 60.0))
+			_canlanma[anahtar] = g
+			kart.append_array([int(deger), int(g * 0.8), hizli if deger < 25.0 else 0])
+		ipucu.append_array([o["baygin"], panel_oyuncu == i, yerlesen[i], hedef_metni(i)])
+	ipucu.append(d.ist["uretilen"] == 0 and d.t < 90.0)
+	var a := _tehlike()
+	var canta := [d.canta.hash(), d.aletler.hash()]
+	_denetle("cerceve", [genel, int(a * 60.0)])
+	_denetle("kart", kart)
+	_denetle("gun", [genel, d.gun(), int(d.saat_dk()), d.hava(), d.gece(), int(zaman * 2.0) % 2 if Veri.GUNDUZ_SN - d.gun_ici() < 40.0 else 0])
+	_denetle("gunes", [genel, d.hava(), d.gece()])
+	var gn: Control = _dugum["gunes"]
+	gn.pivot_offset = Vector2(size.x * 0.5 - 120, 45)
+	gn.rotation = zaman * 0.4
+	_denetle("hedef", [genel, _oneri["metin"], _oneri["tarif"], canta])
+	_denetle("canta", [genel, canta, panel_oyuncu == 0, _fare if _fare.y > size.y - 70.0 else Vector2.ZERO])
+	_denetle("gemi", [genel, _gemi_gecesi(), int(d.gemi_gordu * 200.0), int(float(d.isaret()["yakit"]) * 4.0), int(zaman * 5.0) % 2] if _gemi_gecesi() else [genel])
+	_denetle("ipucu", ipucu)
+	var haber: Array = [genel, _gemi_gecesi()]
+	for b: Dictionary in _bildirim:
+		haber.append_array([b["metin"], int(clampf(float(b["omur"]) * 2.0, 0.0, 1.0) * 20.0)])
+	_denetle("haber", haber)
+	_denetle("panel", [genel, panel_oyuncu, secili, int(zaman * 12.0)] if panel_oyuncu >= 0 else [genel])
+	_denetle("dur", [genel, Rect2(size.x * 0.5 + 170, 14, 40, 40).has_point(_fare)])
+
+
+func _denetle(ad: String, imza: Array) -> void:
+	if _imza.get(ad) != imza:
+		_imza[ad] = imza
+		_dugum[ad].queue_redraw()
+
+
+func _gemi_gecesi() -> bool:
+	return dunya.gemi_var() and not dunya.isaret().is_empty()
+
+
+## Tehlike çerçevesinin gücü: düşük can ya da darbe.
+func _tehlike() -> float:
+	var en_dusuk := 100.0
+	for o: Dictionary in dunya.oyuncular:
+		if not o["baygin"]:
+			en_dusuk = minf(en_dusuk, float(o["can"]))
+	if en_dusuk < 35.0 or _flas > 0.0:
+		return clampf((0.35 - en_dusuk / 100.0) * (0.6 + 0.4 * sin(zaman * 6.0)) + _flas, 0.0, 0.55)
+	return 0.0
+
+
+## Güneş simgesi dönen ayrı düğümdedir; gün kartı dönüş için yeniden çizilmez.
+func _gunes() -> void:
+	var hava: String = dunya.hava()
+	if dunya.gece() or not hava in ["gunesli", "sicak"]:
+		return
+	var p := Vector2(size.x * 0.5 - 120, 45)
+	var renk := Renk.ALTIN if hava == "gunesli" else Renk.ATES
+	for k in 8:
+		var y := Vector2.from_angle(TAU * k / 8.0)
+		_c.draw_line(p + y * 13.0, p + y * 18.0, renk, 2.5)
+	_c.draw_circle(p, 10.0, renk)
 
 
 func _baslik(merkez: Vector2, boy: int) -> void:
@@ -173,7 +330,7 @@ func _baslik(merkez: Vector2, boy: int) -> void:
 
 
 func _menu(e: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.12))
+	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.12))
 	var x := e.x * 0.5
 	_panel(Rect2(x - 230, 236, 460, 354 + (66 if kayit_var else 0)), Color(0.165, 0.13, 0.21, 0.55))
 	_baslik(Vector2(x, 150), 72)
@@ -214,7 +371,7 @@ func fare_konum() -> Vector2:
 
 
 func _nasil(e: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.6))
+	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.1, 0.08, 0.16, 0.6))
 	var r := Rect2(e.x * 0.5 - 470, 16, 940, e.y - 84)
 	_panel(r)
 	var satirlar := [
@@ -259,7 +416,7 @@ func _sar(metin: String, boy: int, gen: float) -> PackedStringArray:
 
 
 func _duraklat(e: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, e), Color(0.08, 0.06, 0.14, 0.55))
+	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.08, 0.06, 0.14, 0.55))
 	var x := e.x * 0.5
 	_yazi(Vector2(x - 300, 220), "Duraklatıldı", 40, Renk.KAGIT, 600, HORIZONTAL_ALIGNMENT_CENTER, 8)
 	_dugme(Rect2(x - 150, 260, 300, 52), "Devam", "surdur", null, 24, true)
@@ -269,7 +426,7 @@ func _duraklat(e: Vector2) -> void:
 
 
 func _son(e: Vector2) -> void:
-	draw_rect(Rect2(Vector2.ZERO, e), Color(0.95, 0.6, 0.3, 0.18))
+	_c.draw_rect(Rect2(Vector2.ZERO, e), Color(0.95, 0.6, 0.3, 0.18))
 	var x := e.x * 0.5
 	_baslik(Vector2(x, 140), 60)
 	_yazi(Vector2(x - 400, 196), ("Sal dalgaları aştı. Ufukta bir gemi!" if _son_ozet.get("yol", "sal") == "sal" else "Gemi işaret ateşini gördü. Filika geliyor!"), 26, Renk.KAGIT, 800, HORIZONTAL_ALIGNMENT_CENTER, 6)
@@ -295,39 +452,6 @@ func _son(e: Vector2) -> void:
 
 # ---------------------------------------------------------------- oyun içi gösterge
 
-func _gosterge(e: Vector2) -> void:
-	if dunya == null:
-		return
-	var d := dunya
-	# Tehlike çerçevesi: düşük can.
-	var en_dusuk := 100.0
-	for o: Dictionary in d.oyuncular:
-		if not o["baygin"]:
-			en_dusuk = minf(en_dusuk, float(o["can"]))
-	if en_dusuk < 35.0 or _flas > 0.0:
-		var a := (0.35 - en_dusuk / 100.0) * (0.6 + 0.4 * sin(zaman * 6.0)) + _flas
-		_cerceve(e, Color(Renk.TEHLIKE, clampf(a, 0.0, 0.55)))
-	for i in d.oyuncular.size():
-		_oyuncu_karti(Vector2(14, 14 + i * 92), i)
-	_gun_karti(e)
-	_hedef_karti(e)
-	_canta(e)
-	if d.gemi_var() and not d.isaret().is_empty():
-		_gemi_karti(e)
-	for i in d.oyuncular.size():
-		_ipucu(e, i)
-	# Bildirimler
-	var y := 128.0 + (24.0 if d.gemi_var() and not d.isaret().is_empty() else 0.0)
-	for b: Dictionary in _bildirim:
-		var al := clampf(float(b["omur"]) * 2.0, 0.0, 1.0)
-		var renk: Color = b["renk"]
-		_yazi(Vector2(e.x * 0.5 - 360, y), b["metin"], 20, Color(renk, al), 720, HORIZONTAL_ALIGNMENT_CENTER, 6)
-		y += 28
-	if panel_oyuncu >= 0:
-		_uretim_paneli(e)
-	_dugme(Rect2(e.x * 0.5 + 170, 14, 40, 40), "II", "duraklat", null, 18)
-
-
 ## Gemi gecesi: geminin işareti ne kadar gördüğü ve ateşin kalan yakıtı.
 func _gemi_karti(e: Vector2) -> void:
 	var y := dunya.isaret()
@@ -335,42 +459,41 @@ func _gemi_karti(e: Vector2) -> void:
 	_panel(r)
 	var yakit := float(y["yakit"])
 	_yazi(r.position + Vector2(10, 18), "Gemi gördü", 14, Renk.YAZI)
-	draw_rect(Rect2(r.position + Vector2(100, 7), Vector2(200, 12)), Color(0, 0, 0, 0.4))
-	draw_rect(Rect2(r.position + Vector2(100, 7), Vector2(200 * dunya.gemi_gordu, 12)), Renk.ALTIN)
+	_c.draw_rect(Rect2(r.position + Vector2(100, 7), Vector2(200, 12)), Color(0, 0, 0, 0.4))
+	_c.draw_rect(Rect2(r.position + Vector2(100, 7), Vector2(200 * dunya.gemi_gordu, 12)), Renk.ALTIN)
 	_yazi(r.position + Vector2(10, 37), "Ateş" if yakit > 0.0 else "Ateş sönük!", 14, Renk.YAZI if yakit > 0.0 else Renk.TEHLIKE)
-	draw_rect(Rect2(r.position + Vector2(100, 27), Vector2(200, 10)), Color(0, 0, 0, 0.4))
-	draw_rect(Rect2(r.position + Vector2(100, 27), Vector2(200 * clampf(yakit / Veri.ISARET_DOLU, 0.0, 1.0), 10)), Renk.ATES if yakit > 6.0 or int(zaman * 5.0) % 2 == 0 else Renk.TEHLIKE)
+	_c.draw_rect(Rect2(r.position + Vector2(100, 27), Vector2(200, 10)), Color(0, 0, 0, 0.4))
+	_c.draw_rect(Rect2(r.position + Vector2(100, 27), Vector2(200 * clampf(yakit / Veri.ISARET_DOLU, 0.0, 1.0), 10)), Renk.ATES if yakit > 6.0 or int(zaman * 5.0) % 2 == 0 else Renk.TEHLIKE)
 
 
 func _cerceve(e: Vector2, renk: Color) -> void:
 	var k := 26.0
 	var s := Color(renk, 0.0)
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(e.x, 0), Vector2(e.x, k), Vector2(0, k)]), PackedColorArray([renk, renk, s, s]))
-	draw_polygon(PackedVector2Array([Vector2(0, e.y - k), Vector2(e.x, e.y - k), Vector2(e.x, e.y), Vector2(0, e.y)]), PackedColorArray([s, s, renk, renk]))
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(k, 0), Vector2(k, e.y), Vector2(0, e.y)]), PackedColorArray([renk, s, s, renk]))
-	draw_polygon(PackedVector2Array([Vector2(e.x - k, 0), Vector2(e.x, 0), Vector2(e.x, e.y), Vector2(e.x - k, e.y)]), PackedColorArray([s, renk, renk, s]))
+	_c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(e.x, 0), Vector2(e.x, k), Vector2(0, k)]), PackedColorArray([renk, renk, s, s]))
+	_c.draw_polygon(PackedVector2Array([Vector2(0, e.y - k), Vector2(e.x, e.y - k), Vector2(e.x, e.y), Vector2(0, e.y)]), PackedColorArray([s, s, renk, renk]))
+	_c.draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(k, 0), Vector2(k, e.y), Vector2(0, e.y)]), PackedColorArray([renk, s, s, renk]))
+	_c.draw_polygon(PackedVector2Array([Vector2(e.x - k, 0), Vector2(e.x, 0), Vector2(e.x, e.y), Vector2(e.x - k, e.y)]), PackedColorArray([s, renk, renk, s]))
 
 
 func _oyuncu_karti(p: Vector2, i: int) -> void:
 	var o: Dictionary = dunya.oyuncular[i]
 	var r := Rect2(p, Vector2(262, 82))
 	_panel(r)
-	draw_circle(p + Vector2(22, 22), 11.0, Renk.OYUNCU[i % 2])
+	_c.draw_circle(p + Vector2(22, 22), 11.0, Renk.OYUNCU[i % 2])
 	_yazi(p + Vector2(40, 28), "%d. oyuncu" % (i + 1) if dunya.oyuncular.size() > 1 else "Kazazede", 17, Renk.YAZI)
 	if o["baygin"]:
 		_yazi(p + Vector2(40, 56), "Baygın! Arkadaşın kaldırsın", 16, Renk.TEHLIKE)
 		return
 	if o["mesale"]:
-		draw_set_transform(p + Vector2(240, 20), 0.0, Vector2(0.9, 0.9))
+		_c.draw_set_transform(p + Vector2(240, 20), 0.0, Vector2(0.9, 0.9))
 		_simge("esya_simge", "mesale")
-		draw_set_transform(Vector2.ZERO)
+		_c.draw_set_transform(Vector2.ZERO)
 	var alanlar := [["can", Renk.CAN], ["tok", Renk.TOK], ["su", Renk.SUSUZ]]
 	for k in 3:
 		var alan: String = alanlar[k][0]
 		var deger: float = o[alan]
 		var anahtar := "%d_%s" % [i, alan]
-		var g: float = lerpf(float(_canlanma.get(anahtar, deger)), deger, 0.15)
-		_canlanma[anahtar] = g
+		var g: float = _canlanma.get(anahtar, deger)
 		var bx := p.x + 14 + k * 82
 		var by := p.y + 44
 		_simge_ihtiyac(Vector2(bx + 8, by + 12), alan)
@@ -378,8 +501,8 @@ func _oyuncu_karti(p: Vector2, i: int) -> void:
 		var renk: Color = alanlar[k][1]
 		if dusuk and int(zaman * 4.0) % 2 == 0:
 			renk = renk.lightened(0.4)
-		draw_rect(Rect2(bx + 20, by + 5, 54, 14), Color(0, 0, 0, 0.4))
-		draw_rect(Rect2(bx + 20, by + 5, 54 * clampf(g / 100.0, 0.0, 1.0), 14), renk)
+		_c.draw_rect(Rect2(bx + 20, by + 5, 54, 14), Color(0, 0, 0, 0.4))
+		_c.draw_rect(Rect2(bx + 20, by + 5, 54 * clampf(g / 100.0, 0.0, 1.0), 14), renk)
 		_yazi(Vector2(bx + 20, by + 34), str(int(deger)), 14, Renk.TEHLIKE if dusuk else Renk.YAZI_SOLUK, 54, HORIZONTAL_ALIGNMENT_CENTER)
 
 
@@ -392,22 +515,22 @@ func _simge(islev: String, ad: String) -> void:
 			Cizim.alet_simge(c, ad, Vector2.ZERO, 1.0)
 		else:
 			Cizim.esya_simge(c, ad, Vector2.ZERO, 1.0)
-		_simgeler[k] = c.ag()
-	draw_mesh(_simgeler[k], null)
+		_simgeler[k] = c
+	_c.ekle(_simgeler[k])
 
 
 func _simge_ihtiyac(p: Vector2, alan: String) -> void:
 	match alan:
 		"can":
-			draw_circle(p + Vector2(-3, -2), 4.5, Renk.CAN)
-			draw_circle(p + Vector2(3, -2), 4.5, Renk.CAN)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-7.5, 0), p + Vector2(7.5, 0), p + Vector2(0, 8)]), Renk.CAN)
+			_c.draw_circle(p + Vector2(-3, -2), 4.5, Renk.CAN)
+			_c.draw_circle(p + Vector2(3, -2), 4.5, Renk.CAN)
+			_c.draw_colored_polygon(PackedVector2Array([p + Vector2(-7.5, 0), p + Vector2(7.5, 0), p + Vector2(0, 8)]), Renk.CAN)
 		"tok":
-			draw_circle(p + Vector2(-2, -1), 6.0, Renk.TOK)
-			draw_line(p + Vector2(2, 3), p + Vector2(7, 8), Renk.KAGIT, 2.5)
+			_c.draw_circle(p + Vector2(-2, -1), 6.0, Renk.TOK)
+			_c.draw_line(p + Vector2(2, 3), p + Vector2(7, 8), Renk.KAGIT, 2.5)
 		"su":
-			draw_circle(p + Vector2(0, 2), 5.5, Renk.SUSUZ)
-			draw_colored_polygon(PackedVector2Array([p + Vector2(-4.8, 0), p + Vector2(0, -9), p + Vector2(4.8, 0)]), Renk.SUSUZ)
+			_c.draw_circle(p + Vector2(0, 2), 5.5, Renk.SUSUZ)
+			_c.draw_colored_polygon(PackedVector2Array([p + Vector2(-4.8, 0), p + Vector2(0, -9), p + Vector2(4.8, 0)]), Renk.SUSUZ)
 
 
 func _gun_karti(e: Vector2) -> void:
@@ -433,33 +556,27 @@ func _gun_karti(e: Vector2) -> void:
 	var gy := r.position.y + r.size.y - 6
 	var gw := r.size.x - 16
 	var gunduz_w := gw * Veri.GUNDUZ_SN / Veri.GUN_SN
-	draw_rect(Rect2(gx, gy, gunduz_w, 3), Renk.ALTIN.darkened(0.2))
-	draw_rect(Rect2(gx + gunduz_w, gy, gw - gunduz_w, 3), Renk.GECE.lightened(0.2))
-	draw_rect(Rect2(gx + gw * oran - 2, gy - 3, 4, 9), Renk.KAGIT)
+	_c.draw_rect(Rect2(gx, gy, gunduz_w, 3), Renk.ALTIN.darkened(0.2))
+	_c.draw_rect(Rect2(gx + gunduz_w, gy, gw - gunduz_w, 3), Renk.GECE.lightened(0.2))
+	_c.draw_rect(Rect2(gx + gw * oran - 2, gy - 3, 4, 9), Renk.KAGIT)
 
 
 func _hava_simge(p: Vector2, hava: String, gece: bool) -> void:
 	if gece:
-		draw_circle(p, 12.0, Renk.KAGIT)
-		draw_circle(p + Vector2(5, -4), 10.0, Renk.PANEL)
-	elif hava in ["gunesli", "sicak"]:
-		var renk := Renk.ALTIN if hava == "gunesli" else Renk.ATES
-		for k in 8:
-			var a := TAU * k / 8.0 + zaman * 0.4
-			draw_line(p + Vector2(cos(a), sin(a)) * 13.0, p + Vector2(cos(a), sin(a)) * 18.0, renk, 2.5)
-		draw_circle(p, 10.0, renk)
+		_c.draw_circle(p, 12.0, Renk.KAGIT)
+		_c.draw_circle(p + Vector2(5, -4), 10.0, Renk.PANEL)
 	if hava in ["yagmur", "firtina"]:
-		draw_circle(p + Vector2(-6, 0), 8.0, Renk.YAZI_SOLUK)
-		draw_circle(p + Vector2(4, -3), 10.0, Renk.YAZI_SOLUK)
-		draw_rect(Rect2(p + Vector2(-12, 0), Vector2(24, 7)), Renk.YAZI_SOLUK)
+		_c.draw_circle(p + Vector2(-6, 0), 8.0, Renk.YAZI_SOLUK)
+		_c.draw_circle(p + Vector2(4, -3), 10.0, Renk.YAZI_SOLUK)
+		_c.draw_rect(Rect2(p + Vector2(-12, 0), Vector2(24, 7)), Renk.YAZI_SOLUK)
 		for k in 3:
-			draw_line(p + Vector2(-8 + k * 7, 11), p + Vector2(-10 + k * 7, 18), Renk.SUSUZ, 2.0)
+			_c.draw_line(p + Vector2(-8 + k * 7, 11), p + Vector2(-10 + k * 7, 18), Renk.SUSUZ, 2.0)
 		if hava == "firtina":
-			draw_colored_polygon(PackedVector2Array([p + Vector2(2, 6), p + Vector2(-3, 14), p + Vector2(1, 14), p + Vector2(-2, 21), p + Vector2(6, 11), p + Vector2(2, 11)]), Renk.ALTIN)
+			_c.draw_colored_polygon(PackedVector2Array([p + Vector2(2, 6), p + Vector2(-3, 14), p + Vector2(1, 14), p + Vector2(-2, 21), p + Vector2(6, 11), p + Vector2(2, 11)]), Renk.ALTIN)
 
 
 func _hedef_karti(e: Vector2) -> void:
-	var r := Rehber.siradaki(dunya)
+	var r := _oneri
 	var x := e.x - 14 - 340
 	var satir := _sar(r["metin"], 18, 312)
 	var tr: Dictionary = dunya.tarif(r["tarif"]) if r["tarif"] != "" else {}
@@ -475,9 +592,9 @@ func _hedef_karti(e: Vector2) -> void:
 		for m: String in tr["gerek"]:
 			var var_: int = int(dunya.canta.get(m, 0))
 			var gerek: int = int(tr["gerek"][m])
-			draw_set_transform(Vector2(px + 10, py), 0.0, Vector2(0.85, 0.85))
+			_c.draw_set_transform(Vector2(px + 10, py), 0.0, Vector2(0.85, 0.85))
 			_simge("esya_simge", m)
-			draw_set_transform(Vector2.ZERO)
+			_c.draw_set_transform(Vector2.ZERO)
 			_yazi(Vector2(px + 24, py + 6), "%d/%d" % [mini(var_, gerek), gerek], 16, Color("9fe07a") if var_ >= gerek else Renk.YAZI_SOLUK)
 			px += 74
 
@@ -503,13 +620,13 @@ func _canta(e: Vector2) -> void:
 	for k in ogeler.size():
 		var o: Array = ogeler[k]
 		var c := Vector2(x + 6 + k * s + s * 0.5, y + 3 + s * 0.5)
-		draw_rect(Rect2(c - Vector2(s, s) * 0.5 + Vector2(3, 3), Vector2(s - 6, s - 6)), Color(1, 1, 1, 0.06) if o[0] == "esya" else Color(Renk.ALTIN, 0.18))
-		draw_set_transform(c + Vector2(0, -3), 0.0, Vector2(1.0, 1.0))
+		_c.draw_rect(Rect2(c - Vector2(s, s) * 0.5 + Vector2(3, 3), Vector2(s - 6, s - 6)), Color(1, 1, 1, 0.06) if o[0] == "esya" else Color(Renk.ALTIN, 0.18))
+		_c.draw_set_transform(c + Vector2(0, -3), 0.0, Vector2(1.0, 1.0))
 		if o[0] == "alet":
 			_simge("alet_simge", o[1])
 		else:
 			_simge("esya_simge", o[1])
-		draw_set_transform(Vector2.ZERO)
+		_c.draw_set_transform(Vector2.ZERO)
 		if o[0] == "esya":
 			_yazi(c + Vector2(-20, 20), str(o[2]), 15, Renk.YAZI, 40, HORIZONTAL_ALIGNMENT_RIGHT, 4)
 	# Fare ile üzerine gelince ad.
@@ -522,7 +639,7 @@ func _canta(e: Vector2) -> void:
 
 func hedef_metni(i: int) -> String:
 	var d := dunya
-	var h := d.hedef_bul(i)
+	var h: Array = hedefler[i] if i < hedefler.size() else d.hedef_bul(i)
 	match h[0]:
 		"arkadas":
 			return "Arkadaşını kaldır"
@@ -571,30 +688,30 @@ func _ipucu(e: Vector2, i: int) -> void:
 
 
 func _tarif_simge(id: String, tur: String, c: Vector2) -> void:
-	draw_set_transform(c, 0.0, Vector2(0.9, 0.9))
+	_c.draw_set_transform(c, 0.0, Vector2(0.9, 0.9))
 	match tur:
 		"alet":
 			_simge("alet_simge", id)
 		"esya", "pisir":
 			_simge("esya_simge", id)
 		"yapi":
-			draw_set_transform(c, 0.0, Vector2(0.42, 0.42))
+			_c.draw_set_transform(c, 0.0, Vector2(0.42, 0.42))
 			match id:
 				"ates":
-					Cizim.ates(self, Vector2(0, 8), 1.5, zaman)
+					Cizim.ates(_c, Vector2(0, 8), 1.5, zaman)
 				"su_kabi":
-					Cizim.su_kabi(self, Vector2(0, 12), 3)
+					Cizim.su_kabi(_c, Vector2(0, 12), 3)
 				"barinak":
-					Cizim.barinak(self, Vector2(0, 4))
+					Cizim.barinak(_c, Vector2(0, 4))
 				"merdiven":
-					Cizim.merdiven(self, Vector2(0, 8))
+					Cizim.merdiven(_c, Vector2(0, 8))
 				"isaret":
-					Cizim.isaret(self, Vector2(0, 14), 0.0, zaman)
+					Cizim.isaret(_c, Vector2(0, 14), 0.0, zaman)
 		"kacis":
-			draw_colored_polygon(PackedVector2Array([Vector2(-14, 6), Vector2(14, 6), Vector2(10, 12), Vector2(-10, 12)]), Renk.TAHTA)
-			draw_line(Vector2(0, 6), Vector2(0, -14), Renk.GOVDE, 2.0)
-			draw_colored_polygon(PackedVector2Array([Vector2(1, -14), Vector2(12, 2), Vector2(1, 2)]), Renk.KAGIT)
-	draw_set_transform(Vector2.ZERO)
+			_c.draw_colored_polygon(PackedVector2Array([Vector2(-14, 6), Vector2(14, 6), Vector2(10, 12), Vector2(-10, 12)]), Renk.TAHTA)
+			_c.draw_line(Vector2(0, 6), Vector2(0, -14), Renk.GOVDE, 2.0)
+			_c.draw_colored_polygon(PackedVector2Array([Vector2(1, -14), Vector2(12, 2), Vector2(1, 2)]), Renk.KAGIT)
+	_c.draw_set_transform(Vector2.ZERO)
 
 
 func _uretim_paneli(e: Vector2) -> void:
@@ -620,11 +737,11 @@ func _uretim_paneli(e: Vector2) -> void:
 		var olur := engel == ""
 		_satirlar.append([satir, k])
 		if k == secili:
-			draw_rect(satir, Color(Renk.ALTIN, 0.22))
-			draw_rect(satir, Renk.ALTIN, false, 1.5)
+			_c.draw_rect(satir, Color(Renk.ALTIN, 0.22))
+			_c.draw_rect(satir, Renk.ALTIN, false, 1.5)
 		elif olur:
-			draw_rect(satir, Color(0.62, 0.88, 0.48, 0.10))
-		_dugmeler.append([satir, "uret", [i, tr["id"]]])
+			_c.draw_rect(satir, Color(0.62, 0.88, 0.48, 0.10))
+		_basilir[_bolum].append([satir, "uret", [i, tr["id"]]])
 		_tarif_simge(tr["id"], tr["tur"], satir.position + Vector2(18, 14))
 		var ad: String = tr["ad"]
 		if tr["id"] == oner:
@@ -635,9 +752,9 @@ func _uretim_paneli(e: Vector2) -> void:
 		for m: String in tr["gerek"]:
 			var var_: int = int(dunya.canta.get(m, 0))
 			var gerek: int = int(tr["gerek"][m])
-			draw_set_transform(Vector2(px + 8, satir.position.y + 14), 0.0, Vector2(0.62, 0.62))
+			_c.draw_set_transform(Vector2(px + 8, satir.position.y + 14), 0.0, Vector2(0.62, 0.62))
 			_simge("esya_simge", m)
-			draw_set_transform(Vector2.ZERO)
+			_c.draw_set_transform(Vector2.ZERO)
 			_yazi(Vector2(px + 18, satir.position.y + 20), str(gerek), 15, Color("9fe07a") if var_ >= gerek else Color("f08a7a"))
 			px += 46
 	# Seçili tarifin açıklaması ve engeli.
