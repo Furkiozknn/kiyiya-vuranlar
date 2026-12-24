@@ -1092,6 +1092,12 @@ func _tikla_testi() -> void:
 	await _parmak(_ekran_tusu("Kapat"))
 	await _parmak(await _dugme_bul("duraklat", null))
 	sonuc.append(["duraklat düğmesi parmakla durdurdu", mod == "duraklat" and arayuz.panel_oyuncu == -1])
+	# 11) Parmak daha kalkmadan başlayan oyun geri tuşuyla durunca Devam ilk dokunuşta çalışır.
+	await _dokun(await _dugme_bul("surdur", null))
+	_istek("duraklat", null)
+	await _bekle(0.2)
+	await _dokun(await _dugme_bul("surdur", null))
+	sonuc.append(["geri tuşundan sonra Devam ilk dokunuşta sürdürdü", mod == "oyun"])
 	if FileAccess.file_exists(KAYIT):
 		DirAccess.remove_absolute(KAYIT)
 	var gecen := 0
@@ -1147,6 +1153,16 @@ func _parmak(p: Vector2) -> void:
 		e.pressed = bas
 		get_viewport().push_input(e, true)
 		await _bekle(0.05)
+
+
+## Motorun kendi yolundan dokunuş: menüde işe yarayan fare taklidi de denenir.
+func _dokun(p: Vector2) -> void:
+	for bas: bool in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.position = get_viewport().get_final_transform() * p
+		e.pressed = bas
+		Input.parse_input_event(e)
+		await _bekle(0.1)
 
 
 func _ekran_tusu(ad: String) -> Vector2:

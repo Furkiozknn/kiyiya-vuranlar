@@ -4,7 +4,7 @@ config_version=5
 [application]
 
 config/name="Kıyıya Vuranlar"
-config/version="0.12.3"
+config/version="0.12.4"
 config/description="Gemi battı; adada hayatta kal ve sal kurup kaç. Tek ya da aynı ekranda iki kişi."
 run/main_scene="res://ana.tscn"
 config/features=PackedStringArray("4.7", "GL Compatibility")
