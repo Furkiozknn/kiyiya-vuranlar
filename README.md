@@ -77,6 +77,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.12.0`: marketteki ürünler dört kademeye ayrıldı: Standart, Nadir, Altın ve Efsane. İki yeni Efsane ürün kabukla alınmaz, başarıyla açılır: bir adadan kaçınca turkuaz yanan yakamoz ateşi, bütün adalardan kaçınca korsan şapkası. Aldıkların ve kabukların durur
 - `v0.12.1`: ilk gün toplanan kabuklar ilk sabah cüzdana geçer; yeni ada açıp bedava kabuk toplanamaz, oyun bunu ilk kabukta söyler. Su kenarında yürürken takılmazsın. Android uygulaması hazırlandı.
 - `v0.12.2`: kayıtlı adan varken yeni oyun açmak önce sorar, adan yanlışlıkla silinmez. Kabuklar cüzdana adayla birlikte kaydedilir; sayfa yenilenince aynı kabuk ikinci kez toplanamaz.
+- `v0.12.3`: market iki şeyi açıkça yazar: tek seferlik ürünler yalnız yeni adada işe yarar, ilk gün topladığın kabuklar adanda bekler ve ilk sabah cüzdana geçer. Alınmış ürün, sıradaki kademesi kapalı diye "Kilitli" görünmez. Telefonda üretim satırları iki kat büyük: dokunmak seçer, Yap üretir. Duraklat düğmesi büyüdü, ipucu kumda da okunur.
 
 ## Lisans
 

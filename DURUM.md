@@ -151,3 +151,12 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Tek kayıt yeri var; kayıtlı ada varken "Tek kişi" ya da "İki kişi" sormadan yeni ada açıyor, eski ada ilk kayıtta siliniyordu. Artık `arayuz.mod == "onay"` ekranı sorar (`onay_kisi` kişi sayısını tutar); Vazgeç, Esc, Enter ve geri tuşu menüye döner. Görüntüsü: `--mod=onay`.
 - 2. günden sonra alınan kabuk cüzdana hemen, ada ise yalnız sabahları yazılıyordu; yenilenen sayfa aynı kabuğu yeniden veriyordu. Artık her kabuk `dunya.bekler`'de birikir ve cüzdana yalnız `_kaydet()` içinde, ada kaydıyla birlikte geçer. Kabuk başına bütün adayı yazmak seçilmedi: bir yazım bilgisayarda 7 ms sürüyor, tablette takılma yapar.
 - `--tikla` 26/26: kabuk ve soru adımları eklendi. Denemeleri `APPDATA`'yı geçici klasöre çevirerek koş; `--tikla` sonunda kayıtlı adayı siler.
+
+## v0.12.3 (24.12.2026): market yazıları ve telefon düzeni
+- Tek seferlik altı ürünün açıklaması "Yalnız yeni adada:" ile başlar (`Veri.MARKET`).
+- Cüzdan 0 görünürken adada bekleyen kabuk: `ana.gd` `_kabuk_yolu()` kayıtlı adadaki `bekler` sayısını okur, market açılırken `market.para_yolu` satırına yazar.
+- Ortak `market.gd`: alınmış üründe sıradaki kademe seviyeye takılıysa kart sönmez, düğme "Alındı" yazar, satırda gereken seviye durur.
+- Bakılacak ekran: `--ekran=<dosya> --mod=market --bekler=3`.
+- Telefon: ekran tuşları açıkken `arayuz.dokunmatik` doğru olur. Üretim listesi `_uretim_paneli_dokun` ile iki sütun ve iki kat yüksek satır (29 dp); satıra dokunmak yalnız seçer (`tarif_sec`), sağ alttaki Yap üretir, seçilen tarifin eldeki/gereken malzemesi altta yazar. Duraklat 38x31 dp, çevresinde 6 dp pay (`_dur_yeri`).
+- İpucu koyu bir şeridin üstünde, kâğıt rengi; kenarı oyuncunun renginde. Eskiden pembe yazı sarı kumda seçilmiyordu.
+- `--tikla` 32/32 (son dördü parmakla).

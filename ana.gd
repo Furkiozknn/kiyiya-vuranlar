@@ -97,7 +97,6 @@ func _market_kur() -> void:
 	market.esikler = Veri.MARKET_ESIK
 	market.puan = func() -> int: return int(market.depo.get("puan", 0))
 	market.basari = _basari
-	market.para_yolu = "Kabuk kumsalda, sandıklarda ve kaçışta kazanılır."
 	market.puan_yolu = "Her sabah 10, her üretim 1, adadan kaçış 50 puan. Seviye yükseldikçe yeni ürün açılır."
 	market.kaydet = _ayar_kaydet
 	market.yazi = ThemeDB.fallback_font
@@ -210,6 +209,7 @@ func _istek(eylem: String, veri: Variant) -> void:
 			sahneler.giris(_menuye_don)
 		"market":
 			arayuz.visible = false
+			market.para_yolu = _kabuk_yolu()
 			market.ac()
 		"devam":
 			if _kayit_yukle():
@@ -274,6 +274,8 @@ func _istek(eylem: String, veri: Variant) -> void:
 				arayuz.fare_oynadi = false
 			else:
 				_bekleyen_uret[kim] = str(a[1])
+		"tarif_sec":                          # parmakla satıra dokunmak yalnız seçer
+			arayuz.secili = int(veri)
 		"yer_koy":
 			_yer_koy(int(veri))
 
@@ -454,6 +456,7 @@ func _girdiler() -> Array:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.05)
 	ortak.kose.y = 1.0 if arayuz.mod == "duraklat" else 0.0      # duraklatınca görev kartını örtmesin
+	arayuz.dokunmatik = dokun._dokunuldu
 	if mod == "menu":
 		dunya.adim(dt, [_botlar[0].girdi(dunya, dt)])
 		dunya.olaylar = []
@@ -714,6 +717,16 @@ func _kaydet() -> void:
 	_ayar_kaydet() # seviye puanı ve kabuklar oyunla birlikte
 
 
+## Marketteki açıklama: ilk günün kabuğu cüzdana ilk sabah geçer, o zamana dek kayıtlı adada bekler.
+func _kabuk_yolu() -> String:
+	if arayuz.kayit_var and FileAccess.file_exists(KAYIT):
+		var v: Variant = JSON.parse_string(FileAccess.get_file_as_string(KAYIT))
+		var n := int((v as Dictionary).get("bekler", 0)) if v is Dictionary else 0
+		if n > 0:
+			return "Adandaki %d kabuk ilk sabah cüzdana geçer." % n
+	return "Kabuk kumsalda, sandıklarda ve kaçışta kazanılır."
+
+
 func _kayit_yukle() -> bool:
 	if not FileAccess.file_exists(KAYIT):
 		return false
@@ -778,6 +791,7 @@ func _otomatik_baslat() -> void:
 		return
 	if _args.get("mod", "") == "market": # --mod=market [--sekme=1]; --mod=son: bitiş ekranı
 		market.depo.merge({"para": 24, "puan": 236, "gor": 3, "al": {"odun": 2, "matara": 1, "sapka_cicek": 1}, "sec": {"sapka": "sapka_cicek"}}, true)
+		market.para_yolu = _kabuk_yolu() if not _args.has("bekler") else "Adandaki %d kabuk ilk sabah cüzdana geçer." % int(_args["bekler"])
 		arayuz.visible = false
 		market.ac(int(_args.get("sekme", "0")))
 		await _bekle(1.0)
@@ -1013,6 +1027,16 @@ func _tikla_testi() -> void:
 	_kaydet()
 	_istek("devam", null)
 	sonuc.append(["kayıtla cüzdana geçti, kabuk geri gelmedi", market.para() == para0 + 1 and dunya.bekler == 0 and not dunya.kabuklar[0]["var"]])
+	# İlk günün kabuğu cüzdanda görünmez; market onun adada beklediğini söyler, geçince söylemez.
+	sonuc.append(["bekleyen kabuk yokken market yalnız kazanma yolunu yazdı", _kabuk_yolu().begins_with("Kabuk kumsalda")])
+	var t0: float = dunya.t
+	dunya.t = 5.0
+	dunya.bekler = 3
+	_kaydet()
+	sonuc.append(["market adada bekleyen 3 kabuğu yazdı", _kabuk_yolu() == "Adandaki 3 kabuk ilk sabah cüzdana geçer." and market.para() == para0 + 1])
+	dunya.bekler = 0
+	dunya.t = t0
+	_kaydet()
 	# 9) İki kişilik: ikinci oyuncu oklarla yürür, Enter ile toplar.
 	_istek("menu", null)
 	await _bekle(0.1)
@@ -1050,6 +1074,24 @@ func _tikla_testi() -> void:
 	sonuc.append(["2. oyuncu Enter ile topladı", int(dunya.canta.get("dal", 0)) >= 1])
 	if int(dunya.canta.get("dal", 0)) < 1:
 		printerr("  hedef=", h1, " canta=", dunya.canta, " p1=", dunya.oyuncular[1]["p"], " dal=", dal2["p"])
+	# 10) Parmakla: satıra dokunmak yalnız seçer, Yap düğmesi üretir; duraklat düğmesi büyür.
+	yeni_oyun(1, 5)
+	dunya.hayvanlar = []
+	var dar: float = arayuz._dur_yeri().size.x
+	await _parmak(arayuz.size * Vector2(0.55, 0.35))
+	await _bekle(0.1)
+	sonuc.append(["parmak ekran tuşlarını açtı, duraklat büyüdü", dokun.aktif and arayuz._dur_yeri().size.x > dar + 20.0])
+	dunya.canta = {"lif": 2}
+	await _parmak(_ekran_tusu("Üret"))
+	await _parmak(await _dugme_bul("tarif_sec", 3))
+	await _bekle(0.1)
+	sonuc.append(["satıra dokunmak ipi yalnız seçti", arayuz.panel_oyuncu == 0 and arayuz.secili == 3 and int(dunya.canta.get("ip", 0)) == 0 and int(dunya.canta["lif"]) == 2])
+	await _parmak(_ekran_tusu("Yap"))
+	await _bekle(0.1)
+	sonuc.append(["Yap düğmesi ipi üretti", int(dunya.canta.get("ip", 0)) == 1])
+	await _parmak(_ekran_tusu("Kapat"))
+	await _parmak(await _dugme_bul("duraklat", null))
+	sonuc.append(["duraklat düğmesi parmakla durdurdu", mod == "duraklat" and arayuz.panel_oyuncu == -1])
 	if FileAccess.file_exists(KAYIT):
 		DirAccess.remove_absolute(KAYIT)
 	var gecen := 0
@@ -1096,6 +1138,22 @@ func _tikla(p: Vector2) -> void:
 	get_viewport().push_input(b, true)
 	await get_tree().process_frame
 	await get_tree().process_frame
+
+
+func _parmak(p: Vector2) -> void:
+	for bas: bool in [true, false]:
+		var e := InputEventScreenTouch.new()
+		e.position = p
+		e.pressed = bas
+		get_viewport().push_input(e, true)
+		await _bekle(0.05)
+
+
+func _ekran_tusu(ad: String) -> Vector2:
+	for d: Dictionary in dokun._dugmeler:
+		if d["ad"] == ad:
+			return d["p"]
+	return Vector2(-1, -1)
 
 
 func _tus(k: Key, sure: float) -> void:

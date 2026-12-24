@@ -161,12 +161,12 @@ const ISARET_DOMUZ_SN := 9.0 # ışığa bu aralıkla domuz gelir (zorluğa gör
 
 # --- Market: kumsaldan toplanan deniz kabuğuyla alınır. "tek" olanlar yeni oyunun başında harcanır, ötekiler kalıcıdır. ---
 const MARKET := [
-	{"id": "kumanya", "ad": "Gemici kumanyası", "acik": "Adaya karnın tok, susuzluğun geçmiş başlarsın.", "fiyat": 4, "sev": 1, "sinir": 1, "tek": true},
-	{"id": "odun", "ad": "Kuru odun bağı", "acik": "Çantada 6 dal ve 3 taşla başlarsın.", "fiyat": 3, "sev": 1, "sinir": 2, "tek": true},
-	{"id": "halat", "ad": "Halat kangalı", "acik": "Çantada 2 iple başlarsın.", "fiyat": 4, "sev": 1, "sinir": 2, "tek": true},
-	{"id": "zift", "ad": "Zift kovası", "acik": "Çantada 2 meşaleyle başlarsın.", "fiyat": 5, "sev": 2, "sinir": 1, "tek": true},
-	{"id": "takim", "ad": "Marangoz takımı", "acik": "Taş bıçak ve baltayla başlarsın.", "fiyat": 10, "sev": 2, "sinir": 1, "tek": true},
-	{"id": "merhem", "ad": "Tuz merhemi", "acik": "Canın bitince bir kez 50 canla ayakta kalırsın.", "fiyat": 8, "sev": 3, "sinir": 2, "tek": true},
+	{"id": "kumanya", "ad": "Gemici kumanyası", "acik": "Yalnız yeni adada: karnın tok, susuzluğun geçmiş başlarsın.", "fiyat": 4, "sev": 1, "sinir": 1, "tek": true},
+	{"id": "odun", "ad": "Kuru odun bağı", "acik": "Yalnız yeni adada: çantanda 6 dal ve 3 taşla başlarsın.", "fiyat": 3, "sev": 1, "sinir": 2, "tek": true},
+	{"id": "halat", "ad": "Halat kangalı", "acik": "Yalnız yeni adada: çantanda 2 iple başlarsın.", "fiyat": 4, "sev": 1, "sinir": 2, "tek": true},
+	{"id": "zift", "ad": "Zift kovası", "acik": "Yalnız yeni adada: çantanda 2 meşaleyle başlarsın.", "fiyat": 5, "sev": 2, "sinir": 1, "tek": true},
+	{"id": "takim", "ad": "Marangoz takımı", "acik": "Yalnız yeni adada: taş bıçak ve baltayla başlarsın.", "fiyat": 10, "sev": 2, "sinir": 1, "tek": true},
+	{"id": "merhem", "ad": "Tuz merhemi", "acik": "Yalnız yeni adada: canın bitince bir kez 50 canla ayakta kalırsın.", "fiyat": 8, "sev": 3, "sinir": 2, "tek": true},
 	{"id": "matara", "ad": "Bakır matara", "acik": "Kalıcı: her kademe susuzluğu onda bir yavaşlatır.", "fiyat": [12, 20, 32], "sev": [2, 4, 6], "sinir": 3},
 	{"id": "sepet", "ad": "Sağlam sepet", "acik": "Kalıcı: bayılınca kaybın her kademede üçte bir azalır.", "fiyat": [12, 22], "sev": [2, 5], "sinir": 2},
 	{"id": "sapka_bandana", "ad": "Kızıl bandana", "acik": "Görünüş: başında kızıl bandana olur.", "fiyat": 12, "sev": 2, "sinir": 1, "ozel": true, "kd": "n", "grup": "sapka"},

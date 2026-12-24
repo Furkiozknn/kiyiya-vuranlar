@@ -20,6 +20,7 @@ var zorluk := "normal"
 var ada_turu := "palmiye"
 var rekorlar := {}
 var web := false
+var dokunmatik := false # ekran tuşları açık: üretim satırları, duraklat ve ipucu parmağa göre büyür
 var panel_oyuncu := -1
 var secili := 0
 var zaman := 0.0
@@ -233,12 +234,14 @@ func _bolum_kur(ad: String) -> void:
 				if panel_oyuncu >= 0:
 					_uretim_paneli(e)
 			"dur":
-				_dugme(Rect2(e.x * 0.5 + 170, 14, 40, 40), "II", "duraklat", null, 18)
+				_dugme(_dur_yeri(), "II", "duraklat", null, 28 if dokunmatik else 18)
+				if dokunmatik:
+					_basilir[_bolum][-1][0] = _dur_yeri().grow(12.0)      # parmak payı
 
 
 func _yenile(dt: float) -> void:
 	var oyunda := mod in ["oyun", "duraklat"] and dunya != null
-	var genel := [size, TranslationServer.get_locale(), oyunda]
+	var genel := [size, TranslationServer.get_locale(), oyunda, dokunmatik]
 	_denetle("ust", [genel, mod, _fare if mod != "oyun" else Vector2.ZERO, kayit_var, para, ses_acik, muzik_acik, zorluk, ada_turu, rekorlar.hash(), web, _son_ozet.hash()])
 	if not oyunda:
 		for ad: String in BOLUM:
@@ -286,7 +289,11 @@ func _yenile(dt: float) -> void:
 		haber.append_array([b["metin"], int(clampf(float(b["omur"]) * 2.0, 0.0, 1.0) * 20.0)])
 	_denetle("haber", haber)
 	_denetle("panel", [genel, panel_oyuncu, secili, int(zaman * 12.0)] if panel_oyuncu >= 0 else [genel])
-	_denetle("dur", [genel, Rect2(size.x * 0.5 + 170, 14, 40, 40).has_point(_fare)])
+	_denetle("dur", [genel, _dur_yeri().has_point(_fare)])
+
+
+func _dur_yeri() -> Rect2:
+	return Rect2(size.x * 0.5 + 170, 14, 76, 62) if dokunmatik else Rect2(size.x * 0.5 + 170, 14, 40, 40)
 
 
 func _denetle(ad: String, imza: Array) -> void:
@@ -702,24 +709,33 @@ func _ipucu(e: Vector2, i: int) -> void:
 	var tus: Dictionary = TUS[i]
 	var y := e.y - 96
 	var x := e.x * 0.5 - 300 + (0.0 if dunya.oyuncular.size() == 1 else (-260.0 if i == 0 else 260.0))
-	var renk: Color = Renk.OYUNCU[i % 2].lightened(0.35)
+	var metin := ""
 	if yerlesen[i] != "":
-		_yazi(Vector2(x, y), "%s yerini seç   %s: kur   %s: vazgeç" % [dunya.tarif(yerlesen[i])["ad"], tus["etkiles"], tus["uret"]], 18, renk, 600, HORIZONTAL_ALIGNMENT_CENTER, 5)
+		metin = "%s yerini seç   %s: kur   %s: vazgeç" % [dunya.tarif(yerlesen[i])["ad"], tus["etkiles"], tus["uret"]]
 	elif m != "":
-		_yazi(Vector2(x, y), "%s basılı: %s" % [tus["etkiles"], m], 18, renk, 600, HORIZONTAL_ALIGNMENT_CENTER, 5)
+		metin = "%s basılı: %s" % [tus["etkiles"], m]
 	elif dunya.oyuncular.size() == 1 and dunya.ist["uretilen"] == 0 and dunya.t < 90.0:
-		_yazi(Vector2(x, y), "Q: Üretim   F: Ye", 17, Renk.YAZI, 600, HORIZONTAL_ALIGNMENT_CENTER, 5)
+		metin = "Q: Üretim   F: Ye"
+	if metin == "":
+		return
+	# Koyu şerit: yazı sarı kumda da ormanda da okunur; kenarı oyuncunun rengindedir.
+	var boy := 24 if dokunmatik else 18
+	var gen := _font.get_string_size(tr(metin), HORIZONTAL_ALIGNMENT_LEFT, -1, boy).x + 32.0
+	var r := Rect2(x + 300.0 - gen * 0.5, y - boy - 5.0, gen, boy + 16.0)
+	_c.draw_rect(r, Color(Renk.MUREKKEP, 0.8))
+	_c.draw_rect(r, Color(Renk.OYUNCU[i % 2], 0.9), false, 2.0)
+	_yazi(Vector2(r.position.x, y), metin, boy, Renk.KAGIT, gen, HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _tarif_simge(id: String, tur: String, c: Vector2) -> void:
-	_c.draw_set_transform(c, 0.0, Vector2(0.9, 0.9))
+func _tarif_simge(id: String, tur: String, c: Vector2, olcek := 1.0) -> void:
+	_c.draw_set_transform(c, 0.0, Vector2(0.9, 0.9) * olcek)
 	match tur:
 		"alet":
 			_simge("alet_simge", id)
 		"esya", "pisir":
 			_simge("esya_simge", id)
 		"yapi":
-			_c.draw_set_transform(c, 0.0, Vector2(0.42, 0.42))
+			_c.draw_set_transform(c, 0.0, Vector2(0.42, 0.42) * olcek)
 			match id:
 				"ates":
 					Cizim.ates(_c, Vector2(0, 8), 1.5, zaman)
@@ -738,7 +754,62 @@ func _tarif_simge(id: String, tur: String, c: Vector2) -> void:
 	_c.draw_set_transform(Vector2.ZERO)
 
 
+## Parmakla üretim: iki sütun, iki kat yüksek satır. Dokunmak yalnız seçer, sağ alttaki Yap düğmesi üretir.
+## Seçilen tarifin elde olan / gereken malzemesi altta yazar.
+func _uretim_paneli_dokun(e: Vector2) -> void:
+	var n := Veri.TARIFLER.size()
+	var sira := ceili(n * 0.5)
+	var alt_h := 112.0
+	var r := Rect2(14 if dunya.oyuncular.size() == 1 else 286, 102, 470, e.y - 108.0)
+	var satir_h := minf((r.size.y - 42.0 - alt_h) / sira, 72.0)
+	r.size.y = 42.0 + sira * satir_h + alt_h
+	_panel(r, Color(0.13, 0.1, 0.18, 0.95))
+	_yazi(r.position + Vector2(14, 30), "Üretim", 23, Renk.ALTIN)
+	_yazi(r.position + Vector2(14, 29), "dokun: seç   Yap: üret", 17, Renk.YAZI_SOLUK, r.size.x - 28, HORIZONTAL_ALIGNMENT_RIGHT)
+	var oner: String = Rehber.siradaki(dunya)["tarif"]
+	var gen := (r.size.x - 18.0) * 0.5
+	_satirlar = []
+	for k in n:
+		var tr_: Dictionary = Veri.TARIFLER[k]
+		var kutu := Rect2(r.position.x + 7 + (k / sira) * (gen + 4.0), r.position.y + 42.0 + (k % sira) * satir_h, gen, satir_h - 4.0)
+		var engel := dunya.uretim_engeli(0, tr_["id"], Dunya.YERSIZ, false)
+		_satirlar.append([kutu, k])
+		_basilir[_bolum].append([kutu, "tarif_sec", k])
+		_c.draw_rect(kutu, Color(Renk.ALTIN, 0.24) if k == secili else (Color(0.62, 0.88, 0.48, 0.14) if engel == "" else Color(1, 1, 1, 0.05)))
+		if k == secili:
+			_c.draw_rect(kutu, Renk.ALTIN, false, 2.0)
+		var orta := kutu.size.y * 0.5
+		_tarif_simge(tr_["id"], tr_["tur"], kutu.position + Vector2(24, orta), 1.25)
+		var soluk := engel in ["Zaten var.", "Zaten kurulu.", "Merdiven kurulu."]
+		_yazi(kutu.position + Vector2(46, orta - 5.0), tr(tr_["ad"]) + ("  *" if tr_["id"] == oner else ""), 19, Renk.YAZI_SOLUK if soluk else (Renk.KAGIT if engel == "" else Renk.YAZI.darkened(0.15)), gen - 48.0)
+		var cesit: int = (tr_["gerek"] as Dictionary).size()
+		_malzeme(tr_["gerek"], kutu.position + Vector2(46, orta + 13.0), minf(46.0, (gen - 48.0) / cesit), 15 if cesit < 4 else 13, false)
+	var sec: Dictionary = Veri.TARIFLER[secili]
+	var alt := r.position.y + 42.0 + sira * satir_h
+	var eng := dunya.uretim_engeli(0, sec["id"], Dunya.YERSIZ, false)
+	var acikla := _sar(str(sec.get("aciklama", "")), 17, r.size.x - 28)
+	for k in acikla.size():
+		_yazi(Vector2(r.position.x + 14, alt + 19 + k * 20), acikla[k], 17, Renk.YAZI)
+	_malzeme(sec["gerek"], Vector2(r.position.x + 14, alt + 62.0), 86.0, 18, true)
+	_yazi(Vector2(r.position.x + 14, alt + 100), "Hazır! E ile yap." if eng == "" else eng, 18, Color("9fe07a") if eng == "" else Renk.ATES, r.size.x - 28)
+
+
+## Tarifin malzemeleri yan yana: simge ve sayı. eldeki: "3/6" yazar, yoksa yalnız gereken sayı.
+func _malzeme(gerek: Dictionary, p: Vector2, adim: float, boy: int, eldeki: bool) -> void:
+	for m: String in gerek:
+		var var_: int = int(dunya.canta.get(m, 0))
+		var g: int = int(gerek[m])
+		_c.draw_set_transform(p + Vector2(boy * 0.5, 0), 0.0, Vector2(0.045, 0.045) * boy)
+		_simge("esya_simge", m)
+		_c.draw_set_transform(Vector2.ZERO)
+		_yazi(p + Vector2(boy + 5.0, boy * 0.36), "%d/%d" % [mini(var_, g), g] if eldeki else str(g), boy, Color("9fe07a") if var_ >= g else Color("f08a7a"))
+		p.x += adim
+
+
 func _uretim_paneli(e: Vector2) -> void:
+	if dokunmatik and panel_oyuncu == 0:
+		_uretim_paneli_dokun(e)
+		return
 	var i := panel_oyuncu
 	var tus: Dictionary = TUS[i]
 	var satir_h := 29.0
