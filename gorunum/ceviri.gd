@@ -44,6 +44,7 @@ const TABLO := [
 	["Markette yeni: {}", "New in the market: {}"],
 	["Market  ·  # kabuk", "Market  ·  # shells"],
 	["# kabuk eksik", "# shells short"],
+	["# kabuk eksik.", "# shells short."],
 	["# kabuk", "# shells"],
 	["1 kabuk", "1 shell"],
 	["+# kabuk", "+# shells"],
