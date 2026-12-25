@@ -166,3 +166,6 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Düzeltme: taklit, basılan parmak kalkana kadar açık kalır. Yarım kalan fare basışı `_birak()` içinde ekran dışında bırakılır.
 - Test: `--tikla` "geri tuşundan sonra Devam ilk dokunuşta sürdürdü" (eski dosyayla kalıyor).
 - Aynı dosyanın eski hâli Buz Hattı, Zombi Salgını ve Ocak Nöbeti'nde duruyor; düğmesi parmak kalkınca çalışan Buz Hattı etkilenmiyor. Sonraki güncellemelerinde bu dosya kopyalanır.
+
+## v0.12.5 (25.12.2026)
+- Kıyıdaki barınakta bayılınca artık denizde uyanıp kilitlenmezsin, karada uyanırsın. Oyunu duraklatınca ilerleme kaydedilir, yanan meşale kayıttan devam edince sönmez. İki kişilik oyunda açık üretim paneli duraklatma menüsünün tıklamasını almaz. İngilizcede Türkçe kalan kabuk uyarıları çevrildi.
