@@ -2,3 +2,5 @@ gunduz.ogg: "Interior Birdecorator Menu (LOOP)", Abstraction (Tallbeard Studios)
 gece.ogg: "Sketchbook 2024-07-19", Abstraction (Tallbeard Studios)
 Paket: FREE Music Loop Bundle, https://tallbeard.itch.io/music-loop-bundle
 Lisans: CC0 (kamu malı)
+
+Web açılışı için yeniden sıkıştırıldı (Ogg Vorbis, kalite 3); süre ve ses yüksekliği aynı.
