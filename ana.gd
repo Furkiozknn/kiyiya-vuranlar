@@ -254,6 +254,7 @@ func _istek(eylem: String, veri: Variant) -> void:
 			get_tree().quit()
 		"duraklat":
 			if mod == "oyun":
+				_kaydet()   # sekme ya da uygulama buradan kapatılırsa ilerleme kaybolmasın
 				mod = "duraklat"
 				arayuz.mod = "duraklat"
 		"surdur":
