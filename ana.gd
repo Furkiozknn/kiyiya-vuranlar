@@ -490,6 +490,7 @@ func _process(dt: float) -> void:
 
 
 func _gorunum_guncelle(dt: float) -> void:
+	sahne.ok_acik = mod == "oyun" and not _oto
 	if dunya == null:
 		return
 	ses.muzik_guncelle(dunya.gece() and mod != "son", dt, 0.55 if mod == "duraklat" else 1.0)

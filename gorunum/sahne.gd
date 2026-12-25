@@ -12,6 +12,9 @@ var parcaciklar: Array = [] # {p, v, omur, renk, r}
 var cekim = null # ara sahne kamerası: Vector3(x, y, yakınlık); null: oyunun kendi kamerası
 var ek := Callable() # ara sahnede dünyaya eklenen çizim: (CanvasItem)
 var hayalet: Array = [] # yeri seçilen yapı: {tur, p, uygun, oyuncu}
+var ok_acik := false # eksik malzeme oku yalnız oyun sırasında (menü arkasındaki bot oyununda değil)
+var _eksik: Array = []
+var _eksik_t := 0.0
 var _yazilar: Array = [] # {p, metin, omur, renk}
 const Kayit := preload("kayit.gd")
 const Orgu := preload("orgu.gd")
@@ -439,6 +442,11 @@ func _ust_ciz() -> void:
 		var hp := hedef_konum(_hedef[i] if i < _hedef.size() else ["", -1])
 		if hp.x > -9000.0:
 			c.draw_arc(hp + Vector2(0, 6), 22.0 + sin(zaman * 5.0) * 2.0, 0, TAU, 28, Color(Renk.OYUNCU[i % 2], 0.85), 2.5, true)
+	# İlk bıçak ve ilk ateş: eksik malzemenin en yakınını sallanan ok gösterir.
+	for ip: Vector2 in _eksik_yerleri() if ok_acik and cekim == null else []:
+		var q := ip + Vector2(0, -24 - absf(sin(zaman * 3.5)) * 7.0)
+		c.draw_colored_polygon(PackedVector2Array([q + Vector2(-12, -14), q + Vector2(12, -14), q + Vector2(0, 5)]), Renk.MUREKKEP)
+		c.draw_colored_polygon(PackedVector2Array([q + Vector2(-8, -12), q + Vector2(8, -12), q + Vector2(0, 1)]), Renk.ALTIN)
 	# Oyuncu işareti: ağaç altında kalsa da yeri görünsün.
 	for i in dunya.oyuncular.size() if cekim == null else 0:
 		var o: Dictionary = dunya.oyuncular[i]
@@ -456,6 +464,31 @@ func _ust_ciz() -> void:
 		var al := clampf(float(y["omur"]) * 1.6, 0.0, 1.0)
 		c.draw_string_outline(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, 4, Color(Renk.MUREKKEP, al))
 		c.draw_string(f, y["p"] + Vector2(-60, 0), tr(y["metin"]), HORIZONTAL_ALIGNMENT_CENTER, 120, 16, Color(renk, al))
+
+
+## İlk iki tarifin (bıçak, ateş) eksik malzemelerinden oyuncuya en yakın olanların yeri.
+func _eksik_yerleri() -> Array:
+	if zaman < _eksik_t:
+		return _eksik
+	_eksik_t = zaman + 0.2
+	_eksik = []
+	var id: String = Rehber.siradaki(dunya)["tarif"]
+	if not id in ["bicak", "ates"]:
+		return _eksik
+	var gerek: Dictionary = dunya.tarif(id)["gerek"]
+	var p: Vector2 = dunya.oyuncular[0]["p"]
+	for m: String in gerek:
+		if int(dunya.canta.get(m, 0)) >= int(gerek[m]):
+			continue
+		var en := INF
+		var yer := Vector2.ZERO
+		for n: Dictionary in dunya.nesneler:
+			if n["tur"] == m and n["var"] and n["dolu"] and p.distance_squared_to(n["p"]) < en:
+				en = p.distance_squared_to(n["p"])
+				yer = n["p"]
+		if en < INF:
+			_eksik.append(yer)
+	return _eksik
 
 
 func hedef_konum(h: Array) -> Vector2:

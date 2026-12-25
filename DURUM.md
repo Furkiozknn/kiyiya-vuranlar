@@ -169,3 +169,10 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 
 ## v0.12.5 (25.12.2026)
 - Kıyıdaki barınakta bayılınca artık denizde uyanıp kilitlenmezsin, karada uyanırsın. Oyunu duraklatınca ilerleme kaydedilir, yanan meşale kayıttan devam edince sönmez. İki kişilik oyunda açık üretim paneli duraklatma menüsünün tıklamasını almaz. İngilizcede Türkçe kalan kabuk uyarıları çevrildi.
+
+## İlk dakika düzeltmeleri (25.12.2026, taslak PR, yayınlanmadı)
+- Haber yazıları koyu şeridin üstünde; sarı yazı sarı kumda seçilmiyordu.
+- İlk bıçak ve ilk ateş için eksik malzemenin en yakınını sallanan ok gösterir (`sahne._eksik_yerleri`, `ok_acik`). Ateş kurulunca biter.
+- Sıradaki kartı malzeme tamamlanınca "Malzeme tamam: Üret düğmesine bas" der (klavyede Q).
+- Yapı yeri seçerken telefonda "E: kur, Q: vazgeç" yazmaz.
+- `testler/calistir.gd` yalnız `mantik/` dosyalarını yükler: `gorunum/` içindeki derleme hatasında da geçer. Arayüz değişince `--tikla` da koşulmalı.

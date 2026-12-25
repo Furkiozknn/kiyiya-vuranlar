@@ -228,8 +228,10 @@ func _bolum_kur(ad: String) -> void:
 				var y := 128.0 + (24.0 if _gemi_gecesi() else 0.0)
 				for b: Dictionary in _bildirim:
 					var al := clampf(float(b["omur"]) * 2.0, 0.0, 1.0)
+					var gen := _font.get_string_size(tr(b["metin"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 28.0
+					_c.draw_rect(Rect2(e.x * 0.5 - gen * 0.5, y - 21, gen, 29), Color(Renk.MUREKKEP, 0.8 * al)) # sarı yazı sarı kumda seçilmiyordu
 					_yazi(Vector2(e.x * 0.5 - 360, y), b["metin"], 20, Color(b["renk"], al), 720, HORIZONTAL_ALIGNMENT_CENTER, 6)
-					y += 28
+					y += 32
 			"panel":
 				if panel_oyuncu >= 0:
 					_uretim_paneli(e)
@@ -280,7 +282,7 @@ func _yenile(dt: float) -> void:
 	var gn: Control = _dugum["gunes"]
 	gn.pivot_offset = Vector2(size.x * 0.5 - 120, 45)
 	gn.rotation = zaman * 0.4
-	_denetle("hedef", [genel, _oneri["metin"], _oneri["tarif"], canta])
+	_denetle("hedef", [genel, _oneri["metin"], _oneri["tarif"], canta, panel_oyuncu, yerlesen[0]])
 	_denetle("canta", [genel, canta, panel_oyuncu == 0, _fare if _fare.y > size.y - 70.0 else Vector2.ZERO])
 	_denetle("gemi", [genel, _gemi_gecesi(), int(d.gemi_gordu * 200.0), int(float(d.isaret()["yakit"]) * 4.0), int(zaman * 5.0) % 2] if _gemi_gecesi() else [genel])
 	_denetle("ipucu", ipucu)
@@ -611,7 +613,8 @@ func _hedef_karti(e: Vector2) -> void:
 	var x := e.x - 14 - 340
 	var satir := _sar(r["metin"], 18, 312)
 	var tr: Dictionary = dunya.tarif(r["tarif"]) if r["tarif"] != "" else {}
-	var h := 40.0 + satir.size() * 24.0 + (44.0 if not tr.is_empty() else 0.0)
+	var tamam: bool = not tr.is_empty() and panel_oyuncu < 0 and yerlesen[0] == "" and dunya.malzeme_var(tr)
+	var h := 40.0 + satir.size() * 24.0 + (44.0 if not tr.is_empty() else 0.0) + (24.0 if tamam else 0.0)
 	var kart := Rect2(x, 14, 340, h)
 	_panel(kart)
 	_yazi(kart.position + Vector2(14, 22), "SIRADAKİ", 13, Renk.ALTIN)
@@ -628,6 +631,8 @@ func _hedef_karti(e: Vector2) -> void:
 			_c.draw_set_transform(Vector2.ZERO)
 			_yazi(Vector2(px + 24, py + 6), "%d/%d" % [mini(var_, gerek), gerek], 16, Color("9fe07a") if var_ >= gerek else Renk.YAZI_SOLUK)
 			px += 74
+		if tamam:
+			_yazi(kart.position + Vector2(14, h - 12), "Malzeme tamam: Q ile listeyi aç", 17, Color("9fe07a"))
 
 
 func _canta(e: Vector2) -> void:
@@ -711,7 +716,7 @@ func _ipucu(e: Vector2, i: int) -> void:
 	var x := e.x * 0.5 - 300 + (0.0 if dunya.oyuncular.size() == 1 else (-260.0 if i == 0 else 260.0))
 	var metin := ""
 	if yerlesen[i] != "":
-		metin = "%s yerini seç   %s: kur   %s: vazgeç" % [dunya.tarif(yerlesen[i])["ad"], tus["etkiles"], tus["uret"]]
+		metin = "%s: yürüyerek yerini seç" % dunya.tarif(yerlesen[i])["ad"] if dokunmatik else "%s yerini seç   %s: kur   %s: vazgeç" % [dunya.tarif(yerlesen[i])["ad"], tus["etkiles"], tus["uret"]]
 	elif m != "":
 		metin = "%s basılı: %s" % [tus["etkiles"], m]
 	elif dunya.oyuncular.size() == 1 and dunya.ist["uretilen"] == 0 and dunya.t < 90.0:
