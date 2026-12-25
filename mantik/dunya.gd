@@ -1269,6 +1269,27 @@ func _bayilma_denetle(dt: float) -> void:
 		_sabaha_uyan()
 
 
+## Oyuncu burada durup yürüyebilir mi: deniz değil, içinde kaya ya da ağaç yok.
+func _durulur(p: Vector2) -> bool:
+	if not ada.karada(p, Veri.OYUNCU_R * 0.6):
+		return false
+	for k: int in yakin_nesneler(p):
+		var r := engel_r(nesneler[k])
+		if r > 0.0 and (nesneler[k]["p"] as Vector2).distance_to(p) < r + Veri.OYUNCU_R:
+			return false
+	return true
+
+
+## Barınağın önü denize düşüyorsa çevresindeki ilk uygun yer; hiçbiri olmazsa kumsal.
+func _uyanma_yeri(b: Vector2) -> Vector2:
+	for uz: float in [60.0, 80.0, 100.0]:
+		for a: float in [0.0, 45.0, -45.0, 90.0, -90.0, 135.0, -135.0, 180.0]:
+			var p := b + Vector2(0, uz).rotated(deg_to_rad(a))
+			if _durulur(p) and not ada.sinir_keser(b, p, orman_acik, ucurum_acik):
+				return p
+	return ada.baslangic
+
+
 ## Bayılma cezası: ertesi sabah barınakta (yoksa kumsalda) uyanırsın; çantadaki
 ## kaynakların bir kısmı kaybolur (zorluğa göre: rahatta hiç, normalde yarısı; alet, bez, pusula kalır).
 func _sabaha_uyan() -> void:
@@ -1277,7 +1298,7 @@ func _sabaha_uyan() -> void:
 	var yer := ada.baslangic
 	for y: Dictionary in yapilar:
 		if y["tur"] == "barinak":
-			yer = (y["p"] as Vector2) + Vector2(0, 60)
+			yer = _uyanma_yeri(y["p"])
 	var kayip := {}
 	for e: String in canta.keys():
 		if e in ["bez", "pusula"]:
@@ -1293,7 +1314,11 @@ func _sabaha_uyan() -> void:
 		o["can"] = 60.0
 		o["tok"] = maxf(float(o["tok"]), 40.0)
 		o["su"] = maxf(float(o["su"]), 40.0)
-		o["p"] = yer + Vector2(i * 40, 0)
+		o["p"] = yer
+		for yan: float in ([0.0] if i == 0 else [40.0, -40.0]):
+			if _durulur(yer + Vector2(yan, 0)):
+				o["p"] = yer + Vector2(yan, 0)
+				break
 		o["hasar_t"] = 2.0
 	for y: Dictionary in yapilar:
 		if y["tur"] == "ates":
@@ -1319,7 +1344,7 @@ func sozluk() -> Dictionary:
 		ys.append({"tur": y["tur"], "x": y["p"].x, "y": y["p"].y, "yakit": y["yakit"], "su": y["su"]})
 	var os: Array = []
 	for o: Dictionary in oyuncular:
-		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"]})
+		os.append({"x": o["p"].x, "y": o["p"].y, "can": o["can"], "tok": o["tok"], "su": o["su"], "mesale": o["mesale"]})
 	return {"surum": 1, "tohum": ada.tohum, "ada": ada.tur, "zorluk": zorluk, "t": t, "canta": canta.duplicate(), "aletler": aletler.keys(),
 		"orman": orman_acik, "ucurum": ucurum_acik, "nesneler": ns, "hayvanlar": hs, "yapilar": ys,
 		"oyuncular": os, "gemi": gemi_gordu, "kesif": kesfedilen.keys(), "ist": ist.duplicate(true), "firtina": _firtina_vurdu.keys(),
@@ -1392,11 +1417,12 @@ func yukle(v: Variant) -> bool:
 			return false
 		var o: Dictionary = yeni.oyuncular[i]
 		o["p"] = Vector2(float(s.get("x", 0)), float(s.get("y", 0)))
-		if not yeni.ada.karada(o["p"]):
+		if not yeni.ada.karada(o["p"], Veri.OYUNCU_R * 0.6):   # kıyıda yürünmeyen dar şerit de sayılmaz
 			o["p"] = yeni.ada.baslangic
 		o["can"] = clampf(float(s.get("can", 100)), 1.0, 100.0)
 		o["tok"] = clampf(float(s.get("tok", 80)), 0.0, 100.0)
 		o["su"] = clampf(float(s.get("su", 80)), 0.0, 100.0)
+		o["mesale"] = s.get("mesale") is bool and s["mesale"]
 	yeni.t = maxf(0.0, float(v["t"]))
 	yeni.orman_acik = bool(v.get("orman", false))
 	yeni.ucurum_acik = bool(v.get("ucurum", false))

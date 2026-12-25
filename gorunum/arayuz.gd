@@ -138,7 +138,7 @@ func _gui_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and panel_oyuncu >= 0:
 			panel_sec(1)
 		elif e.button_index == MOUSE_BUTTON_LEFT:
-			for d: Array in _dugmeler:
+			for d: Array in (_dugmeler if mod == "oyun" else _basilir["ust"]):   # açık menünün altındaki panel basılmaz
 				if (d[0] as Rect2).has_point(e.position):
 					istek.emit(d[1], d[2])
 					accept_event()
