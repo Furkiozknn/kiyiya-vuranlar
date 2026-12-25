@@ -166,3 +166,10 @@ Her karede `sozluk()` ile durum (ya da yalnız oyuncu, hayvan ve değişen nesne
 - Düzeltme: taklit, basılan parmak kalkana kadar açık kalır. Yarım kalan fare basışı `_birak()` içinde ekran dışında bırakılır.
 - Test: `--tikla` "geri tuşundan sonra Devam ilk dokunuşta sürdürdü" (eski dosyayla kalıyor).
 - Aynı dosyanın eski hâli Buz Hattı, Zombi Salgını ve Ocak Nöbeti'nde duruyor; düğmesi parmak kalkınca çalışan Buz Hattı etkilenmiyor. Sonraki güncellemelerinde bu dosya kopyalanır.
+
+## İlk dakika düzeltmeleri (25.12.2026, taslak PR, yayınlanmadı)
+- Haber yazıları koyu şeridin üstünde; sarı yazı sarı kumda seçilmiyordu.
+- İlk bıçak ve ilk ateş için eksik malzemenin en yakınını sallanan ok gösterir (`sahne._eksik_yerleri`, `ok_acik`). Ateş kurulunca biter.
+- Sıradaki kartı malzeme tamamlanınca "Malzeme tamam: Üret düğmesine bas" der (klavyede Q).
+- Yapı yeri seçerken telefonda "E: kur, Q: vazgeç" yazmaz.
+- `testler/calistir.gd` yalnız `mantik/` dosyalarını yükler: `gorunum/` içindeki derleme hatasında da geçer. Arayüz değişince `--tikla` da koşulmalı.

@@ -154,6 +154,8 @@ const TABLO := [
 	["Kıyıya Vuranlar", "Washed Ashore"],
 	["Gemi battı. Kıyıya vurdun.", "The ship sank. You washed ashore."],
 	["Dal ve taş topla: E basılı tut.", "Gather sticks and stones: hold E."],
+	["Malzeme tamam: Q ile listeyi aç", "Materials ready: press Q for the list"],
+	["{}: yürüyerek yerini seç", "{}: walk to choose its place"],
 	["Kaldığın yerden devam.", "Picking up where you left off."],
 	["Kaldığın yerden devam", "Continue"],
 	["Kayıtlı bir adan var", "You have a saved island"],
@@ -369,6 +371,7 @@ const TABLO := [
 
 ## Parmakla oynanırken: [Türkçe metin, dokunmatikte Türkçesi, dokunmatikte İngilizcesi].
 const DOKUNMA := [
+	["Malzeme tamam: Q ile listeyi aç", "Malzeme tamam: Üret düğmesine bas", "Materials ready: press Craft"],
 	["Dal ve taş topla: E basılı tut.", "Dal ve taş topla: Kullan düğmesini basılı tut.", "Gather sticks and stones: hold Use."],
 	["1. oyuncu: WASD + E/F/Q     2. oyuncu: oklar + Enter/Sağ Shift/Sağ Ctrl", "Solda çubukla yürü     Sağda Kullan, Üret, Ye", "Walk with the stick on the left     Use, Craft, Eat on the right"],
 	["Bir şeye yönel ve E'yi basılı tut. Halka dolunca alırsın. Bazı işler alet ister.", "Bir şeye yönel ve Kullan düğmesini basılı tut. Halka dolunca alırsın. Bazı işler alet ister.", "Face something and hold Use. You get it when the ring fills. Some jobs need a tool."],
