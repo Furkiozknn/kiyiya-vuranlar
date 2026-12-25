@@ -80,6 +80,7 @@ Prototip. Tek ada var, çevrimiçi oyun yok. Gerçek oyuncuyla denenmedi. Telefo
 - `v0.12.3`: market iki şeyi açıkça yazar: tek seferlik ürünler yalnız yeni adada işe yarar, ilk gün topladığın kabuklar adanda bekler ve ilk sabah cüzdana geçer. Alınmış ürün, sıradaki kademesi kapalı diye "Kilitli" görünmez. Telefonda üretim satırları iki kat büyük: dokunmak seçer, Yap üretir. Duraklat düğmesi büyüdü, ipucu kumda da okunur.
 - `v0.12.4`: telefonda geri tuşuyla durdurunca menüye ilk dokunuş kaybolmaz.
 - `v0.12.5`: kıyıdaki barınakta bayılınca artık denizde uyanıp kilitlenmezsin, karada uyanırsın. Oyunu duraklatınca ilerleme kaydedilir, yanan meşale kayıttan devam edince sönmez. İki kişilik oyunda açık üretim paneli duraklatma menüsünün tıklamasını almaz. İngilizcede Türkçe kalan kabuk uyarıları çevrildi.
+- `v0.12.6`: ilk bıçak ve ilk ateş için eksik malzemenin en yakınını sallanan ok gösterir, malzeme tamamlanınca hangi düğmeye basacağın yazar. Haber yazıları koyu şeritte, sarı kumda artık okunur. Telefonda yapının yerini seçerken klavye tuşu yazmaz.
 
 ## Lisans
 
